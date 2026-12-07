@@ -6,12 +6,14 @@ import { dirname, join } from 'node:path';
 const here = dirname(fileURLToPath(import.meta.url));
 const isText = v => typeof v === 'string' || (v && typeof v === 'object' && (typeof v.zh === 'string' || typeof v.en === 'string'));
 const isRange = r => Array.isArray(r) && r.length === 2 && r.every(Number.isFinite) && r[0] !== r[1];
+const inRange = (v, [hi, lo]) => { const [a, b] = hi >= lo ? [lo, hi] : [hi, lo]; return v >= a && v <= b; };
 
 export function validate(spec) {
   const errors = [], warnings = [];
   const err = m => errors.push(m), warn = m => warnings.push(m);
   if (!spec || typeof spec !== 'object') return { errors: ['spec must be an object'], warnings };
   if (!isText(spec.title)) err('title is required (string or {zh,en})');
+  if (spec.lang !== undefined && !['both', 'zh', 'en'].includes(spec.lang)) err(`lang must be "both", "zh" or "en" (got ${JSON.stringify(spec.lang)})`);
   if (!Array.isArray(spec.spectra) || !spec.spectra.length) err('spectra must be a non-empty array');
   if (!Array.isArray(spec.steps) || !spec.steps.length) err('steps must be a non-empty array');
   if (errors.length) return { errors, warnings };
@@ -37,12 +39,16 @@ export function validate(spec) {
     if (sp.kind === '2d') {
       if (!sp.type) err(`spectrum ${sp.id}: 2D spectra need a type (COSY, HSQC, HMBC, ...)`);
       for (const ax of ['x', 'y']) if (!sp[ax] || !isRange(sp[ax].range) || !sp[ax].nucleus) err(`spectrum ${sp.id}: ${ax} needs {nucleus, range:[hi,lo]}`);
-      for (const p of sp.peaks) if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) err(`spectrum ${sp.id}: peak ${p.id} needs numeric x and y`);
+      for (const p of sp.peaks) {
+        if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) err(`spectrum ${sp.id}: peak ${p.id} needs numeric x and y`);
+        else for (const ax of ['x', 'y']) if (isRange(sp[ax]?.range) && !inRange(p[ax], sp[ax].range)) warn(`spectrum ${sp.id}: peak ${p.id} ${ax}=${p[ax]} is outside the ${ax} range [${sp[ax].range.join(', ')}] and will be drawn off the map`);
+      }
     } else {
       if (!sp.nucleus) err(`spectrum ${sp.id}: nucleus is required (e.g. "1H")`);
       if (!isRange(sp.range)) err(`spectrum ${sp.id}: range must be [hi, lo] in ppm`);
       for (const p of sp.peaks) {
         if (!Number.isFinite(p.ppm)) err(`spectrum ${sp.id}: peak ${p.id} needs numeric ppm`);
+        else if (isRange(sp.range) && !inRange(p.ppm, sp.range)) warn(`spectrum ${sp.id}: peak ${p.id} ppm=${p.ppm} is outside the range [${sp.range.join(', ')}] and will be drawn off-screen`);
         if (p.mult && !/^(sext|sept|quint|br|[sdtqpm]|\s)+$/.test(p.mult)) warn(`peak ${p.id}: multiplicity "${p.mult}" is not understood and is drawn as a singlet`);
       }
     }
@@ -66,8 +72,15 @@ export function validate(spec) {
     }
     for (const id of [...(s.atoms || []), ...(s.reveal?.atoms || [])]) if (!atomIds.has(id)) err(`${at}: unknown atom "${id}"`);
     for (const id of s.reveal?.bonds || []) if (!bondIds.has(id)) err(`${at}: unknown bond id "${id}"`);
-    for (const a of s.arrows || []) if (!atomIds.has(a.from) || !atomIds.has(a.to)) err(`${at}: arrow ${a.from}→${a.to} refers to an unknown atom`);
-    for (const id of Object.keys(s.assign || {})) if (!peakOwner.has(id)) err(`${at}: assign refers to unknown peak "${id}"`);
+    for (const a of s.arrows || []) {
+      if (!atomIds.has(a.from) || !atomIds.has(a.to)) err(`${at}: arrow ${a.from}→${a.to} refers to an unknown atom`);
+      if (a.kind && !['cosy', 'hsqc', 'hmbc', 'noe'].includes(a.kind)) warn(`${at}: arrow kind "${a.kind}" is not one of cosy, hsqc, hmbc, noe and will not be coloured`);
+    }
+    for (const [id, label] of Object.entries(s.assign || {})) {
+      if (!peakOwner.has(id)) err(`${at}: assign refers to unknown peak "${id}"`);
+      const nonEmpty = typeof label === 'string' ? label.trim() !== '' : isText(label);
+      if (!nonEmpty) err(`${at}: assign["${id}"] must be a non-empty label (string or {zh,en})`);
+    }
     if (s.zoom) {
       const sp = spec.spectra.find(x => x.id === s.spectrum);
       if (sp?.kind === '2d' ? !(isRange(s.zoom.x) || isRange(s.zoom.y)) : !isRange(s.zoom)) err(`${at}: zoom must be [hi,lo] for 1D or {x:[hi,lo],y:[hi,lo]} for 2D`);
@@ -90,8 +103,14 @@ export function validate(spec) {
     const m = 'no sources: every shift, J value and correlation must be traceable to measured data (the user\'s own spectra or peak list, or a cited source). Add sources:[{label,url?,covers}] and mark anything the source does not give with est / Jest / expected';
     if (spec.unverified === true) warn(m + '. Built as UNVERIFIED: the page carries a red notice'); else err(m + '. Never fill in numbers from memory. Only if the user explicitly accepts unverified data, set unverified:true (the page then carries a red notice)');
   }
-  else for (const q of spec.sources) if (!q.label && !q.url) err('each source needs a label or url');
+  else for (const q of spec.sources) {
+    if (!q.label && !q.url) err('each source needs a label or url');
+    else if (!isText(q.covers)) warn(`source ${JSON.stringify(q.label || q.url)} has no "covers": say exactly which values it provides so readers can tell measured from estimated`);
+  }
+  const finals = spec.steps.filter(s => s.final).length;
+  if (finals > 1) warn(`${finals} steps are marked final:true; only one step should be the final answer`);
   if (!spec.steps.at(-1).final) warn('last step is not marked final:true (the verification step that shows the answer)');
+  if (spec.answer && !finals) warn('an answer is set but no step is marked final:true, so the answer is never shown');
   if (spec.steps.length < 6) warn('fewer than 6 steps: one click should carry one idea, so most problems need 8 to 16');
   return { errors, warnings };
 }

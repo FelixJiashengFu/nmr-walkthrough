@@ -46,3 +46,24 @@ Peak ids must be unique across all spectra. Bonds without an id appear as soon a
 ## Data must be real
 
 Every shift, J value and cross peak in a spec must come from the user's own spectra or peak list, or from a cited measured source listed in `sources`. Never fill a gap from memory and present it as measured. If a value is needed for the picture but the source does not give it, set `est` / `Jest` / `expected` so the page marks it, and say so in that step's `check`. Do not draw a spectrum type (NOESY, COSY ...) that the source does not contain. A spec without `sources` is rejected by validate and build. Only when the user explicitly accepts unverified data, set `unverified: true`; the page then shows a red "unverified" notice.
+
+
+## What validate checks
+
+Run `validate_nmr_walkthrough` (or `node server.mjs --build ...`, which validates first) before you ship a new example. `build` refuses on any error and prints the warnings.
+
+Errors (build refuses):
+
+- `title`, a non-empty `spectra` array and a non-empty `steps` array are required.
+- `lang`, if set, must be `"both"`, `"zh"` or `"en"`.
+- Every atom needs `id`, `x`, `y`; ids (atom, bond, peak, spectrum) must be unique, and peak ids must be unique across all spectra.
+- A step may not reference an unknown spectrum, peak, atom, bond id or arrow atom, and `assign` keys must be known peaks with a non-empty label.
+- 1D spectra need `nucleus` and a `range` of two distinct numbers; 2D spectra need a `type` and `{nucleus, range}` on both axes; a 2D `ref` must name a real spectrum.
+- Without `sources` the spec is rejected unless `unverified: true` is set (which only downgrades it to a warning and prints a red notice on the page).
+
+Warnings (build still runs, but fix them):
+
+- A peak whose `ppm` (1D) or `x`/`y` (2D) falls outside its spectrum range is drawn off-screen.
+- A source with no `covers`; an arrow `kind` outside `cosy|hsqc|hmbc|noe`; a step with no `so` conclusion; a 1D peak never assigned; atoms or id-bearing bonds never revealed.
+- More than one step marked `final`, or a last step that is not; an `answer` set while no step is `final` (so it never shows).
+- Fewer than six steps (most problems need 8 to 16), and any bilingual field missing its `zh` or `en` half.

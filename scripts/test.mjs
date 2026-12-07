@@ -16,6 +16,27 @@ for (const ex of readdirSync(join(root, 'examples')).filter(f => f.endsWith('.js
   ok(validate(bare).errors.some(e => e.startsWith('no sources')), `${ex}: rejected without sources`);
   ok(!validate({ ...bare, unverified: true }).errors.length, `${ex}: unverified:true downgrades it to a warning`);
 }
+
+// Validation unit checks: start from a minimal valid spec and break one thing at a time.
+const base = {
+  title: 'Test',
+  sources: [{ label: 'measured peak list', covers: 'all shifts' }],
+  molecule: { atoms: [{ id: 'C1', x: 0, y: 0 }], bonds: [] },
+  spectra: [{ id: 'h', kind: '1d', nucleus: '1H', range: [10, 0], peaks: [{ id: 'p1', ppm: 7.2 }] }],
+  steps: [{ title: 'only step', text: 'observe', so: 'conclude', assign: { p1: 'H-1' }, final: true }],
+};
+const clone = () => JSON.parse(JSON.stringify(base));
+const hasErr = (s, sub) => validate(s).errors.some(e => e.includes(sub));
+const hasWarn = (s, sub) => validate(s).warnings.some(w => w.includes(sub));
+ok(!validate(base).errors.length, 'validate: minimal base spec is valid');
+ok(hasErr({ ...clone(), lang: 'fr' }, 'lang must be'), 'validate: bad lang is an error');
+ok((() => { const s = clone(); s.spectra[0].peaks[0].ppm = 42; return hasWarn(s, 'outside the range'); })(), 'validate: 1D peak outside range warns');
+ok((() => { const s = clone(); s.steps[0].arrows = [{ from: 'C1', to: 'C1', kind: 'nope' }]; return hasWarn(s, 'arrow kind'); })(), 'validate: unknown arrow kind warns');
+ok((() => { const s = clone(); s.steps[0].assign = { p1: '' }; return hasErr(s, 'must be a non-empty label'); })(), 'validate: empty assign label is an error');
+ok((() => { const s = clone(); s.sources = [{ label: 'x' }]; return hasWarn(s, 'has no "covers"'); })(), 'validate: source without covers warns');
+ok((() => { const s = clone(); s.steps = [{ ...s.steps[0], final: true }, { title: 't2', text: 'o', so: 'c', final: true }]; return hasWarn(s, 'marked final:true'); })(), 'validate: multiple final steps warn');
+ok((() => { const s = clone(); s.answer = 'answer'; s.steps[0] = { ...s.steps[0], final: undefined }; return hasWarn(s, 'answer is set but no step'); })(), 'validate: answer without final step warns');
+
 const req = [{ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} }, { jsonrpc: '2.0', id: 2, method: 'tools/list' }].map(x => JSON.stringify(x)).join('\n') + '\n';
 const r = spawnSync(process.execPath, [join(root, 'server.mjs')], { input: req, encoding: 'utf8' });
 const tools = JSON.parse(r.stdout.trim().split('\n')[1]).result.tools.map(t => t.name);
