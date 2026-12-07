@@ -4,10 +4,6 @@
 
 **Click-to-advance NMR walkthroughs.** An MCP server plus a skill that make your coding agent explain an NMR structure problem as a bilingual web page: each click zooms into one signal, grows the structure by one piece and shows four short beats (Observe, Rule, So, Check).
 
-![演示 / Demo](docs/media/demo.gif)
-
-完整演示视频（97 秒，MP4）/ full demo video: [docs/media/demo.mp4](docs/media/demo.mp4)
-
 ## 底线：数据必须真实 / Ground rule: real data only
 
 - 每一个位移、J 值和相关峰都必须来自你自己的谱图或峰表，或者来自注明出处的实测数据。没有 `sources` 的讲解，生成工具直接拒绝。
@@ -19,12 +15,35 @@ Every shift, J value and cross peak must come from your own spectra or peak list
 
 ## 长什么样 / What it looks like
 
-| | |
-|---|---|
-| ![先提问](docs/media/ask-first.png) 关键步骤先提问，自己想一想再看答案 / key steps ask first | ![HMQC](docs/media/step-hmqc.png) 2D 谱带投影，高亮当前相关峰 / 2D maps with projections |
-| ![1H](docs/media/step-1h-aromatic.png) 放大拥挤区域，四句讲解 / zoom plus the four beats | ![HMBC](docs/media/step-hmbc-oh.png) 结构随推理一块块长出来，箭头标出相关 / the structure grows as deduced |
-| ![答案](docs/media/final-answer.png) 最后核对并给出答案 / final check and answer | ![来源](docs/media/sources.png) 归属表底部列出数据来源 / sources under the table |
-| ![English light](docs/media/light-english.png) 中文、English、双语，深色和浅色 / three text modes, dark and light | |
+走一遍：从提问到答案，每一步都是一次点击。图都是缩略图，点开看大图。/ A walk from question to answer, one click per step. Images are thumbnails; click to enlarge.
+
+**1. 关键步骤先提问 / Key steps ask first** — 先给问题，自己想一想再点开答案。/ the question comes first, you predict before the next click reveals the rest.
+
+<img src="docs/media/ask-first.png" width="360" alt="先提问 / ask first">
+
+**2. 放大拥挤区域，四句讲解 / Zoom in, four beats** — 谱图放大到当前信号，旁边是观察、依据、结论、核对四句。/ the spectrum zooms to one signal with the Observe / Rule / So / Check card beside it.
+
+<img src="docs/media/step-1h-aromatic.png" width="360" alt="1H 放大 / 1H zoom">
+
+**3. 2D 谱带投影 / 2D maps with projections** — COSY、HSQC/HMQC、HMBC 带 1D 投影，高亮当前相关峰。/ 2D maps carry 1D projections and highlight the active cross peak.
+
+<img src="docs/media/step-hmqc.png" width="360" alt="HMQC">
+
+**4. 结构一块块长出来 / The structure grows** — 没推出来的原子和键不画，箭头标出相关。/ nothing is drawn before it is deduced; arrows mark the correlation.
+
+<img src="docs/media/step-hmbc-oh.png" width="360" alt="HMBC">
+
+**5. 最后核对并给出答案 / Final check and answer** — 数原子、对 DBE、每个峰都归属，再给化合物名。/ count atoms, check DBE, every peak assigned, then name the compound.
+
+<img src="docs/media/final-answer.png" width="360" alt="答案 / final answer">
+
+**6. 归属表列出数据来源 / Sources under the table** — 归属表底部逐项说明每个来源给了什么、没给什么。/ the table footer says exactly what each source provides and what it does not.
+
+<img src="docs/media/sources.png" width="360" alt="来源 / sources">
+
+**7. 三种语言，深浅两色 / Three text modes, dark and light** — 中文、English、双语任选，朗读每次一种语言。/ 中文 / English / bilingual, read aloud one language at a time.
+
+<img src="docs/media/light-english.png" width="360" alt="English 浅色 / English light">
 
 功能 / Features
 
