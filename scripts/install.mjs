@@ -20,7 +20,9 @@ const typed = { type: 'stdio', ...entry };   // Cursor and VS Code Copilot docum
 const TOOLS = {
   claude:      { skills: join(home, '.claude', 'skills'),            hint: `claude mcp add ${NAME} --scope user -- node "${server}"` },
   codex:       { skills: join(home, '.agents', 'skills'),            toml: join(home, '.codex', 'config.toml') },
-  antigravity: { skills: join(home, '.gemini', 'config', 'skills'),  json: join(home, '.gemini', 'config', 'mcp_config.json') },
+  antigravity: { skills: join(home, '.gemini', 'config', 'skills'),  json: join(home, '.gemini', 'config', 'mcp_config.json'),
+                 rule: { src: 'ANTIGRAVITY.md', dest: join(home, '.gemini', 'rules', 'nmr-walkthrough.md') },
+                 note: 'Antigravity reads MCP servers from ~/.gemini/config/mcp_config.json and global rules from ~/.gemini/rules/. You can also paste the server entry in the agent panel: ⋮ → MCP Servers → Manage MCP Servers → View raw config. Per project, put the same entry in .agents/mcp_config.json and rules in .agents/rules/.' },
   qoder:       { skills: join(home, '.qoder', 'skills'),             json: join(home, '.qoder', 'settings.json') },
   workbuddy:   { skills: join(home, '.workbuddy', 'skills'),         json: join(home, '.workbuddy', 'mcp.json') },
   cursor:      { skills: join(home, '.cursor', 'skills'),            json: join(home, '.cursor', 'mcp.json'), entry: typed },
@@ -88,6 +90,10 @@ if (t.toml) {
   const cur = existsSync(t.toml) ? readFileSync(t.toml, 'utf8') : '';
   if (cur.includes(`[mcp_servers.${NAME}]`)) say(`server already present in ${t.toml}`);
   else { say(`server -> ${t.toml}`); if (!dry) { mkdirSync(dirname(t.toml), { recursive: true }); appendFileSync(t.toml, block); } }
+}
+if (t.rule) {
+  say(`rule   -> ${t.rule.dest}`);
+  if (!dry) { mkdirSync(dirname(t.rule.dest), { recursive: true }); cpSync(join(root, t.rule.src), t.rule.dest); }
 }
 if (t.hint) console.log(`run this yourself:\n  ${t.hint}`);
 if (t.note) console.log('note: ' + t.note);

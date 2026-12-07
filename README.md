@@ -122,9 +122,25 @@ gemini extensions install https://github.com/FelixJiashengFu/nmr-walkthrough
 qwen extensions install https://github.com/FelixJiashengFu/nmr-walkthrough   # Qwen Code 文档说会把 Gemini 扩展自动转换
 ```
 
+### Antigravity
+
+`node scripts/install.mjs antigravity` 一次装好三样东西：把 Skill 复制到 `~/.gemini/config/skills/`、把 MCP 服务器写进 `~/.gemini/config/mcp_config.json`、把全局规则 `ANTIGRAVITY.md` 复制到 `~/.gemini/rules/nmr-walkthrough.md`（相当于别的工具里的 `GEMINI.md`，让助手在遇到 NMR 题时自动用这个技能）。
+
+也可以手动配置。MCP 服务器（全局 `~/.gemini/config/mcp_config.json`，或项目里的 `.agents/mcp_config.json`）：
+
+```json
+{
+  "mcpServers": {
+    "nmr-walkthrough": { "command": "node", "args": ["/绝对路径/nmr-walkthrough/server.mjs"] }
+  }
+}
+```
+
+或在智能体面板里粘贴：⋮ → MCP Servers → Manage MCP Servers → View raw config。规则文件放全局 `~/.gemini/rules/` 或项目里的 `.agents/rules/`，Skill 放 `~/.gemini/config/skills/` 或 `.agents/skills/`。配好后在 CLI 里用 `/mcp` 可以查看服务器状态。
+
 ### 各工具的补充说明
 
-- Antigravity：也可以在智能体面板的"MCP Servers → Manage MCP Servers → View raw config"里粘贴。项目级位置是 `.agents/mcp_config.json` 和 `.agents/skills/`。
+- Antigravity：安装方式见上面的 [Antigravity 小节](#antigravity)。规则文件 `ANTIGRAVITY.md` 全局放 `~/.gemini/rules/`、项目级放 `.agents/rules/`；项目级 MCP 和 Skill 位置是 `.agents/mcp_config.json` 和 `.agents/skills/`。
 - Qoder：命令行也可以用 `qodercli mcp add nmr-walkthrough -s user -- node /绝对路径/server.mjs`。项目级位置是 `.mcp.json` 和 `.qoder/skills/`。
 - WorkBuddy：也可以在"插件 → MCP 服务器 → 配置 MCP"里粘贴。Skill 也可以把 `SKILL.md` 拖进对话导入。
 - CodeBuddy：项目级位置是项目里的 `.mcp.json` 和 `.codebuddy/skills/`。
@@ -217,7 +233,7 @@ Multi-spectrum examples (¹H and ¹³C solved together with COSY, HSQC/HMQC and 
 - `standalone-skill/` 自带生成器的完整版技能（由 `scripts/pack-skill.mjs` 生成，给只能上传技能文件夹的工具用）
 - `scripts/install.mjs` 各工具的安装脚本，`scripts/test.mjs` 自检
 - `.claude-plugin/`、`.mcp.json` Claude Code 插件；`dsh/`、`cordis.patch.yml` DeepSeek Harness 插件
-- `gemini-extension.json`、`GEMINI.md` Gemini CLI / Qwen Code 扩展；`manifest.json` Claude Desktop 扩展（由 `scripts/pack-mcpb.mjs` 打包）；`server.json` MCP Registry 登记信息
+- `gemini-extension.json`、`GEMINI.md` Gemini CLI / Qwen Code 扩展；`ANTIGRAVITY.md` Antigravity 规则文件；`manifest.json` Claude Desktop 扩展（由 `scripts/pack-mcpb.mjs` 打包）；`server.json` MCP Registry 登记信息
 - `.github/workflows/` 自动测试和发布（推送 `v*` 标签时生成 Release）
 
 ## 致谢 / Credits

@@ -13,6 +13,7 @@
     "./cordis.patch.yml": "./cordis.patch.yml"
   },
   "files": [
+    "ANTIGRAVITY.md",
     "GEMINI.md",
     "LICENSE",
     "README.md",
