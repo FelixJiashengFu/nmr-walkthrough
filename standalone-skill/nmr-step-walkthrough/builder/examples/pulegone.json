@@ -22,8 +22,8 @@
    "label": "BMRB metabolomics entry bmse000839, (+)-pulegone (Bruker DMX 500 MHz, 100 mM in CDCl3, 298 K, TMS; National Magnetic Resonance Facility at Madison). doi:10.13018/BMSE000839",
    "url": "https://bmrb.io/metabolomics/mol_summary/show_data.php?id=bmse000839",
    "covers": {
-    "zh": "实测：^{1}H 峰表 9 个峰的位移、峰形和积分（2.714 m 1、2.494 m 1、2.252 t 1、2.020 m 1、1.976 s 3、1.869 m 1、1.777 s 3、1.329 m 1、1.003 d 3）和 43 条谱线的位置；^{13}C 10 个位移（204.437、141.836、131.891、50.897、32.826、31.659、28.668、23.030、22.120、21.803）；DEPT-90（31.648）和 DEPT-135 的相位；HSQC 10 个峰；HMBC 8 个峰。本页的原子编号用 p-薄荷烷编号；BMRB 的原子名对应为：C10→C3、C9→C4、C7→C8、C6→C2、C8→C1、C4→C6、C5→C5、C3→C7、C1/C2→C9/C10。两个异丙亚基甲基哪个是 C9、哪个是 C10，该记录标为不确定。",
-    "en": "Measured: shift, shape and integral of the nine ^{1}H peaks (2.714 m 1, 2.494 m 1, 2.252 t 1, 2.020 m 1, 1.976 s 3, 1.869 m 1, 1.777 s 3, 1.329 m 1, 1.003 d 3) and the positions of 43 lines; ten ^{13}C shifts (204.437, 141.836, 131.891, 50.897, 32.826, 31.659, 28.668, 23.030, 22.120, 21.803); DEPT-90 (31.648) and the DEPT-135 phases; 10 HSQC peaks; 8 HMBC peaks. This page uses p-menthane numbering; BMRB atom names map as C10→C3, C9→C4, C7→C8, C6→C2, C8→C1, C4→C6, C5→C5, C3→C7, C1/C2→C9/C10. The record leaves open which isopropylidene methyl is C9 and which is C10."
+    "zh": "实测：^{1}H 峰表 9 个峰的位移、峰形和积分（2.714 m 1、2.494 m 1、2.252 t 1、2.020 m 1、1.976 s 3、1.869 m 1、1.777 s 3、1.329 m 1、1.003 d 3）和 43 条谱线的位置；^{13}C 10 个位移（204.437、141.836、131.891、50.897、32.826、31.659、28.668、23.030、22.120、21.803）；DEPT-90（31.648）和 DEPT-135 的相位；HSQC 10 个峰；HMBC 8 个峰。本页的原子编号用 p-薄荷烷编号；BMRB 的原子名对应为：C10→C3、C9→C4、C7→C8、C6→C2、C8→C1、C4→C6、C5→C5、C3→C7、C1/C2→C9/C10。两个异丙亚基甲基哪个是 C9、哪个是 C10，该记录标为不确定。三个不是直接抄来的数：H-1 的 1.977 取自 HSQC 峰表第 5 个峰（1.977 / 31.662）；2.252 三重峰的 J ≈ 12.8 Hz 由谱线位置换算：(2.276 − 2.225) / 2 × 500 = 12.75 Hz，位置只给到 0.001 ppm，所以误差约 ±0.4 Hz。1.003 双峰的 J = 6.0 Hz 同样由谱线 1.009 和 0.997 换算：0.012 × 500 = 6.0 Hz。",
+    "en": "Measured: shift, shape and integral of the nine ^{1}H peaks (2.714 m 1, 2.494 m 1, 2.252 t 1, 2.020 m 1, 1.976 s 3, 1.869 m 1, 1.777 s 3, 1.329 m 1, 1.003 d 3) and the positions of 43 lines; ten ^{13}C shifts (204.437, 141.836, 131.891, 50.897, 32.826, 31.659, 28.668, 23.030, 22.120, 21.803); DEPT-90 (31.648) and the DEPT-135 phases; 10 HSQC peaks; 8 HMBC peaks. This page uses p-menthane numbering; BMRB atom names map as C10→C3, C9→C4, C7→C8, C6→C2, C8→C1, C4→C6, C5→C5, C3→C7, C1/C2→C9/C10. The record leaves open which isopropylidene methyl is C9 and which is C10. Three values are not copied directly: H-1 at 1.977 is HSQC peak 5 (1.977 / 31.662); J ≈ 12.8 Hz for the 2.252 triplet is computed from its line positions, (2.276 − 2.225) / 2 × 500 = 12.75 Hz, and since positions are given to 0.001 ppm it carries about ±0.4 Hz. J = 6.0 Hz for the 1.003 doublet likewise comes from its lines at 1.009 and 0.997: 0.012 × 500 = 6.0 Hz."
    }
   }
  ],
@@ -239,8 +239,7 @@
      "ppm": 1.977,
      "mult": "m",
      "nH": 1,
-     "lw": 8,
-     "est": false
+     "lw": 8
     },
     {
      "id": "h6a",

@@ -229,11 +229,12 @@
     },
     {
      "id": "hAr",
-     "ppm": 7.15,
-     "est": true,
+     "span": [
+      7.46,
+      6.83
+     ],
      "mult": "m",
-     "nH": 4,
-     "lw": 16
+     "nH": 4
     },
     {
      "id": "h3",
@@ -808,8 +809,8 @@
     "en": "Fragment: –C_{6}H_{4}–. Ortho, meta or para cannot be decided from the proton spectrum. The carbon spectrum will do it."
    },
    "check": {
-    "zh": "图上把这团峰画在范围的中点 7.15 附近，峰形只是示意。",
-    "en": "The lump is drawn near 7.15, the midpoint of the reported range. Its shape is schematic only."
+    "zh": "来源只报告了范围，没有分出单个峰，所以表里照原样写成 7.46–6.83，图上把这 4 个 H 均匀画在整个范围里，峰形只是示意。",
+    "en": "The source reports only the range, not individual lines, so the table keeps it as 7.46–6.83 and the picture spreads the 4 H across that range. The shape is schematic only."
    },
    "assign": {
     "hAr": "H-6, H-7"

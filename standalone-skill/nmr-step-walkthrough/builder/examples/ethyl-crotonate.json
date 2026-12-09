@@ -116,7 +116,7 @@
    "id": "h1",
    "kind": "1d",
    "nucleus": "1H",
-   "mhz": 400,
+   "mhz": 500,
    "range": [
     7.6,
     0.6
@@ -181,7 +181,7 @@
    "id": "c13",
    "kind": "1d",
    "nucleus": "13C",
-   "mhz": 100,
+   "mhz": 125,
    "range": [
     180,
     0
@@ -460,8 +460,8 @@
     "en": "A 2H quartet and a 3H triplet share the same J. Which fragment is this?"
    },
    "text": {
-    "zh": "δ 4.18（q，2H）和 δ 1.28（t，3H）的 J 都是 7.1 Hz。从这里开始，是因为积分、裂分和位移三样都毫不含糊。",
-    "en": "δ 4.18 (q, 2H) and δ 1.28 (t, 3H) both show J = 7.1 Hz. We start here because integral, multiplicity and shift are all unambiguous."
+    "zh": "δ 4.18（q，2H）和 δ 1.28（t，3H）裂分间距相同（J ≈ 7.1 Hz，文献典型值；所引报告只描述了峰形）。从这里开始，是因为积分、裂分和位移三样都毫不含糊。",
+    "en": "δ 4.18 (q, 2H) and δ 1.28 (t, 3H) share the same splitting (J ≈ 7.1 Hz, a typical literature value; the cited report describes only the shapes). We start here because integral, multiplicity and shift are all unambiguous."
    },
    "rule": {
     "zh": "n + 1 规律：CH_{2} 被 3 个邻位 H 裂成四重峰，CH_{3} 被 2 个邻位 H 裂成三重峰。烷基 CH_{2} 出现在 4.2 ppm 说明它直接连 O。",
@@ -502,8 +502,8 @@
     "hB"
    ],
    "text": {
-    "zh": "δ 6.98 和 δ 5.84 各 1H，都落在烯氢区，而且两者共有一个 15.5 Hz 的大偶合。",
-    "en": "δ 6.98 and δ 5.84 are 1H each, both in the alkene region, and they share one large coupling of 15.5 Hz."
+    "zh": "δ 6.98 和 δ 5.84 各 1H，都落在烯氢区，而且两者共有一个 ≈ 15.5 Hz 的大偶合。",
+    "en": "δ 6.98 and δ 5.84 are 1H each, both in the alkene region, and they share one large coupling of ≈ 15.5 Hz."
    },
    "so": {
     "zh": "它们互为邻位：片段 –CH=CH–，用掉第一个不饱和度。",
@@ -534,20 +534,20 @@
     "hA"
    ],
    "ask": {
-    "zh": "15.5 Hz 的邻位偶合，是 E 还是 Z？",
-    "en": "A vicinal coupling of 15.5 Hz: E or Z?"
+    "zh": "≈ 15.5 Hz 的邻位偶合，是 E 还是 Z？",
+    "en": "A vicinal coupling of ≈ 15.5 Hz: E or Z?"
    },
    "text": {
-    "zh": "把 δ 6.98 放大：它是 dq，先被 15.5 Hz 裂成两半，每一半再被 6.9 Hz 裂成四重峰。",
-    "en": "Zoom into δ 6.98: a dq, split in two by 15.5 Hz, and each half split into a quartet by 6.9 Hz."
+    "zh": "把 δ 6.98 放大：它是 dq，先被 ≈ 15.5 Hz 裂成两半，每一半再被 ≈ 6.9 Hz 裂成四重峰。",
+    "en": "Zoom into δ 6.98: a dq, split in two by ≈ 15.5 Hz, and each half split into a quartet by ≈ 6.9 Hz."
    },
    "rule": {
     "zh": "参考值：^{3}J_{E} ≈ 15 Hz，^{3}J_{Z} ≈ 10 Hz。",
     "en": "Reference values: ^{3}J_{E} ≈ 15 Hz, ^{3}J_{Z} ≈ 10 Hz."
    },
    "so": {
-    "zh": "15.5 Hz 指向 E 构型。那个 6.9 Hz 的四重峰说明这个 CH 旁边还有一个 CH_{3}。",
-    "en": "15.5 Hz points to the E isomer. The 6.9 Hz quartet says this CH also has a CH_{3} next to it."
+    "zh": "≈ 15.5 Hz 指向 E 构型。那个 ≈ 6.9 Hz 的四重峰说明这个 CH 旁边还有一个 CH_{3}。",
+    "en": "≈ 15.5 Hz points to the E isomer. The ≈ 6.9 Hz quartet says this CH also has a CH_{3} next to it."
    },
    "check": {
     "zh": "15.5、6.9、1.7 Hz 是反式巴豆酸酯的文献典型值。所引的实测报告只描述了裂分形状（\"一大一小的偶合\"），没有给出数值，所以表里写成 J ≈。",
@@ -568,8 +568,8 @@
     "hD"
    ],
    "text": {
-    "zh": "δ 1.88（3H）是 dd：6.9 Hz 对上了刚才 δ 6.98 的四重峰，另一个 1.7 Hz 很小。",
-    "en": "δ 1.88 (3H) is a dd: 6.9 Hz matches the quartet seen at δ 6.98, and the second coupling is only 1.7 Hz."
+    "zh": "δ 1.88（3H）是 dd：≈ 6.9 Hz 对上了刚才 δ 6.98 的四重峰，另一个 ≈ 1.7 Hz 很小。",
+    "en": "δ 1.88 (3H) is a dd: ≈ 6.9 Hz matches the quartet seen at δ 6.98, and the second coupling is only ≈ 1.7 Hz."
    },
    "rule": {
     "zh": "1–2 Hz 的小偶合是典型的烯丙位 ^{4}J，隔着双键传到另一个烯氢。",
@@ -893,8 +893,8 @@
    "peaks": [],
    "final": true,
    "text": {
-    "zh": "回头核对：C_{6}H_{10}O_{2} 的原子都用上了，两个不饱和度是 C=C 和 C=O，5 个氢信号和 6 个碳信号全部归属，J = 15.5 Hz 给出 E 构型。",
-    "en": "Check back: every atom of C_{6}H_{10}O_{2} is used, the two degrees of unsaturation are C=C and C=O, all 5 proton and 6 carbon signals are assigned, and J = 15.5 Hz gives the E geometry."
+    "zh": "回头核对：C_{6}H_{10}O_{2} 的原子都用上了，两个不饱和度是 C=C 和 C=O，5 个氢信号和 6 个碳信号全部归属，J ≈ 15.5 Hz 给出 E 构型。",
+    "en": "Check back: every atom of C_{6}H_{10}O_{2} is used, the two degrees of unsaturation are C=C and C=O, all 5 proton and 6 carbon signals are assigned, and J ≈ 15.5 Hz gives the E geometry."
    },
    "so": {
     "zh": "结构确定：(E)-丁-2-烯酸乙酯。",
@@ -915,8 +915,8 @@
    "label": "Magritek Spinsolve case study: ethyl crotonate (60 MHz, CDCl3)",
    "url": "https://magritek.com/wp-content/uploads/2020/06/Case-Study-Spinsolve-Ethylcrotonate.pdf",
    "covers": {
-    "zh": "实测：HMBC 中 OCH_{2} 的氢与羰基碳和 CH_{3} 碳相关；COSY 的相关。",
-    "en": "Measured: the HMBC correlations from the OCH_{2} protons to the carbonyl carbon and to the CH_{3} carbon; the COSY correlations."
+    "zh": "实测：HMBC 中 OCH_{2} 的氢与羰基碳和 CH_{3} 碳相关；COSY 的相关。该文另有 HSQC-ME 谱（图 5，60 MHz），但只给了图，没有峰表；本页 HSQC 交叉峰的坐标用的是上面 500 MHz 报告的位移，C-3 那个峰因位移不是实测而标为 *。",
+    "en": "Measured: the HMBC correlations from the OCH_{2} protons to the carbonyl carbon and to the CH_{3} carbon; the COSY correlations. It also shows an HSQC-ME spectrum (Figure 5, 60 MHz) as a figure only, with no peak list; the HSQC cross peaks on this page are placed at the 500 MHz shifts of the report above, and the C-3 peak is marked * because its carbon shift is not measured."
    }
   }
  ]
