@@ -13,6 +13,14 @@ Learned from how nmr.tips writes its solutions (the printed 1D, 2D, coupling and
   Values the source lacks but the picture needs (typically J in Hz and "should be there" 2D peaks) are flagged with `est`, `Jest`, `expected`; the page shows ≈ and *, and the step's check says so.
 - 来源里没有的谱（例如 NOESY）不要画。可以说"这个实验能直接证明"，但不能假装做过。
   Do not draw a spectrum the source lacks (a NOESY, for example). Say that the experiment would prove the point; do not pretend it was run.
+- `covers` 要**原样写出数字**：位移、J、做了哪些 2D 实验、场强。校验器拿页面上每个数去和这些数字对，写一句"数据齐全"等于什么都没写。
+  `covers` should **quote the numbers**: shifts, J, which 2D experiments, field strength. The validator matches every value on the page against them; "full data available" traces nothing.
+- 从来源算出来的数（比如由两条谱线的位置算 J）是真的，但属于推算：把算式和误差写进 `covers`。
+- 来源只给了范围（如 "7.46–6.83, m"）就照写范围，用 `span`；不要自己取中点当成读数。页面会把它画成一个没有细节的宽峰。
+  If the source gives only a range ("7.46–6.83, m"), keep the range with `span`; never present a midpoint as a reading. The page draws it as a featureless lump.
+- 用户给的是文本峰表时，用 `parse_nmr_peak_list` 读进来，不要手抄数字：原文会原样成为来源，每个数都能对回去。
+  When the user gives a peak list as text, read it with `parse_nmr_peak_list` instead of retyping: the text becomes the source verbatim, so every number traces back.
+  A value computed from the source (J from two line positions) is real but derived: put the arithmetic and its uncertainty in `covers`.
 - 来源本身可能有错（学生报告尤其如此）。对不上的地方写明，不要悄悄"修正"成自己觉得对的数。
   Sources can be wrong, student reports especially. State the mismatch; do not silently replace it with the number you believe.
 - 谱线形状是程序按峰表画的示意图。位移是真的，峰形不是原始谱。
