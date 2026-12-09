@@ -1,0 +1,110 @@
+// Turn a literature-style peak list into walkthrough spectra, without retyping a single number.
+//   "1H NMR (400 MHz, CDCl3) δ 6.98 (dq, J = 15.6, 6.9 Hz, 1H), 7.60–7.68 (m, 5H); 13C NMR (101 MHz, CDCl3) δ 166.6, 144.5 ..."
+// The original text becomes the source's covers verbatim, so the provenance audit can trace every value back to it.
+// Anything the parser cannot read is returned in `unparsed`, never silently dropped.
+
+const SUPERS = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9' };
+const SUBS = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9' };
+// Full-width punctuation (common in Chinese text) and the many dashes people use for ranges.
+export function normalize(text) {
+  return String(text)
+    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, c => SUPERS[c]).replace(/[₀₁₂₃₄₅₆₇₈₉]/g, c => SUBS[c])
+    .replace(/（/g, '(').replace(/）/g, ')').replace(/，/g, ', ').replace(/；/g, '; ').replace(/：/g, ': ').replace(/．/g, '.')
+    .replace(/＝/g, '=').replace(/ /g, ' ')
+    .replace(/(\d)\s*[–—‒−－~～至]\s*(\d)/g, '$1-$2');
+}
+
+const WORD = { singlet: 's', doublet: 'd', triplet: 't', quartet: 'q', quintet: 'quint', pentet: 'quint', sextet: 'sext', septet: 'sept', heptet: 'sept', hept: 'sept', multiplet: 'm', broad: 'br', p: 'quint' };
+const MULT = /^(?:app\.?\s+)?(?:br\.?\s*)?(?:(?:[sdtqm]|quint|sext|sept|hept|p){1,5}|singlet|doublet|triplet|quartet|quintet|pentet|sextet|septet|heptet|multiplet)$/i;
+const SOLVENT = /\b(CDCl3|CD2Cl2|DMSO-d6|DMSO|CD3OD|methanol-d4|MeOD|D2O|C6D6|benzene-d6|acetone-d6|CD3CN|acetonitrile-d3|THF-d8|toluene-d8|pyridine-d5|CDCl₃)\b/i;
+const HEADER = /(?:^|[^0-9A-Za-z(.])(1|2|11|13|15|19|29|31)\s*(H|C|N|F|B|Si|P)\s*(?:\{\s*\d*\s*[A-Z][a-z]?\s*\})?\s*(?:-?\s*NMR\b|(?=\s*:))/g;
+
+// Split at commas / semicolons that are not inside parentheses.
+function topSplit(body) {
+  const out = []; let depth = 0, cur = '';
+  for (const ch of body) {
+    if (ch === '(') depth++; else if (ch === ')') depth = Math.max(0, depth - 1);
+    if (depth === 0 && (ch === ',' || ch === ';')) { out.push(cur); cur = ''; } else cur += ch;
+  }
+  out.push(cur);
+  return out.map(s => s.trim()).filter(Boolean);
+}
+
+function describe(desc, nucleus) {
+  const p = {}, left = [];
+  let d = desc.replace(/\bppm\b/gi, ' ').trim();
+  // J values: "J = 15.6, 6.9 Hz", "J=7.1Hz", "J 8.4 Hz", "J(H,H) = 7.0 Hz", "3J = 7.0 Hz"
+  const J = [];
+  d = d.replace(/(?:\d\s*)?J\s*(?:\([^)]*\))?\s*[=:]?\s*((?:\d+(?:\.\d+)?\s*(?:,|and|&|\/)?\s*)+)\s*Hz/gi, (_, list) => { J.push(...list.match(/\d+(?:\.\d+)?/g).map(Number)); return ' '; });
+  // A bare "6.7 and 6.3 Hz" without the letter J
+  d = d.replace(/((?:\d+(?:\.\d+)?\s*(?:,|and|&)?\s*)+)\s*Hz/gi, (_, list) => { J.push(...list.match(/\d+(?:\.\d+)?/g).map(Number)); return ' '; });
+  if (J.length) p.J = J;
+  d = d.replace(/[()]/g, ' ');
+  // "d, 2H, ..., of t" is a dt written out: fold the "of x" back into the multiplicity.
+  const ofs = []; d = d.replace(/\bof\s+([a-z]+)\b/gi, (_, w) => { ofs.push(WORD[w.toLowerCase()] || w.toLowerCase()); return ' '; });
+  const toks = [];
+  for (const tok of d.split(/[,;]/).map(s => s.trim()).filter(Boolean)) {
+    if (read(tok, true)) toks.push(tok); else toks.push(...tok.split(/\s+/));   // "s 1H" without commas: try word by word
+  }
+  function read(tok, dry) {
+    const q = {}; let m;
+    if (nucleus === '1H' && (m = tok.match(/^(\d+(?:\.\d+)?)\s*H$/))) q.nH = +m[1];
+    else if (nucleus !== '1H' && (m = tok.match(/^(?:(\d+)\s*C|[x×]\s*(\d+)|(\d+)\s*[x×])$/i))) q.intensity = +(m[1] || m[2] || m[3]);
+    else if (nucleus !== '1H' && /^(?:C|Cq|CH|CH2|CH3|quaternary)$/i.test(tok)) q.type = /^(?:Cq|quaternary)$/i.test(tok) ? 'C' : tok.toUpperCase();
+    else if (nucleus !== '1H' && /^[0-3]$/.test(tok)) q.type = ['C', 'CH', 'CH2', 'CH3'][+tok];
+    else if (MULT.test(tok)) q.mult = tok.toLowerCase().replace(/^app\.?\s+/, '').replace(/br\.?\s*/, 'br ').trim()
+      .replace(/^[a-z]+$/, w => WORD[w] || w).replace(/^br ([a-z]+)$/, (_, w) => 'br ' + (WORD[w] || w)).replace(/^br s$/, 'br');
+    else return null;
+    if (!dry) Object.assign(p, q);
+    return q;
+  }
+  for (const tok of toks.filter(Boolean)) if (!read(tok, false)) left.push(tok);
+  if (ofs.length) p.mult = (p.mult || '') + ofs.join('');
+  if (left.length) p.note = left.join(', ');   // e.g. "H-3", "OCH3": kept as the source's own hint, never used as data
+  return p;
+}
+
+export function parsePeakList(text, { label, url, idPrefix = '' } = {}) {
+  const raw = String(text || '').trim();
+  const t = normalize(raw);
+  const heads = [...t.matchAll(HEADER)].map(m => ({ at: m.index + m[0].indexOf(m[1]), end: m.index + m[0].length, nucleus: m[1] + m[2] }));
+  const spectra = [], unparsed = [], notes = [];
+  if (!heads.length) return { spectra, source: null, unparsed: [raw], notes: ['no "1H NMR" / "13C NMR" header found: start each block with one, e.g. "1H NMR (400 MHz, CDCl3) δ ..."'] };
+  const seen = {};
+  heads.forEach((h, k) => {
+    let block = t.slice(h.end, k + 1 < heads.length ? heads[k + 1].at : t.length);
+    // Header parenthetical: frequency and solvent, in either order.
+    let mhz, solvent;
+    const hp = block.match(/^\s*\(([^()]*)\)/);
+    if (hp) { block = block.slice(hp[0].length); mhz = +(hp[1].match(/(\d+(?:\.\d+)?)\s*MHz/i)?.[1] ?? NaN); solvent = hp[1].match(SOLVENT)?.[1]; }
+    block = block.replace(/^\s*[:=]?\s*(?:δ|delta)?\s*(?:\(\s*ppm\s*\))?\s*(?:ppm)?\s*[:=]?\s*/i, '').replace(/[.;,\s]+$/, '');
+    const nucleus = h.nucleus, pre = idPrefix + (nucleus === '1H' ? 'h' : nucleus === '13C' ? 'c' : nucleus.replace(/\d+/, '').toLowerCase());
+    const n = (seen[nucleus] = (seen[nucleus] || 0) + 1);
+    const peaks = [];
+    for (const chunk of topSplit(block)) {
+      const m = chunk.match(/^(-?\d+(?:\.\d+)?)(?:\s*-\s*(-?\d+(?:\.\d+)?))?\s*(?:ppm)?\s*([\s\S]*)$/i);
+      if (!m) { unparsed.push(`${nucleus}: "${chunk}"`); continue; }
+      const a = +m[1], b = m[2] !== undefined ? +m[2] : null;
+      const rest = m[3].trim();
+      const p = { id: `${pre}${n > 1 ? n + '_' : ''}${peaks.length + 1}` };
+      if (b !== null) { const hi = Math.max(a, b), lo = Math.min(a, b); p.span = [hi, lo]; }
+      else p.ppm = a;
+      Object.assign(p, describe(rest, nucleus));
+      if (rest && !/[()]/.test(rest) && Object.keys(p).length <= 2 && !MULT.test(rest)) unparsed.push(`${nucleus} ${m[1]}: could not read "${rest}"`);
+      peaks.push(p);
+    }
+    if (!peaks.length) { notes.push(`${nucleus} block has no peaks`); return; }
+    const xs = peaks.flatMap(p => p.span || [p.ppm]);
+    const pad = nucleus === '1H' ? 0.4 : 8, hi = Math.max(...xs), lo = Math.min(...xs);
+    const range = nucleus === '1H' ? [Math.ceil((hi + pad) * 2) / 2, Math.max(-0.5, Math.floor((lo - pad) * 2) / 2)] : [Math.ceil((hi + pad) / 10) * 10, Math.max(-10, Math.floor((lo - pad) / 10) * 10)];
+    const sp = { id: pre + (n > 1 ? n : ''), kind: '1d', nucleus, range, peaks };
+    if (Number.isFinite(mhz)) sp.mhz = mhz; else notes.push(`${nucleus}: no field strength in the header; set mhz from the source before building`);
+    if (solvent) sp.solvent = solvent;
+    if (nucleus === '1H') { const sum = peaks.reduce((s, p) => s + (p.nH || 0), 0); if (sum) notes.push(`${nucleus}: integrals add up to ${sum} H`); }
+    if (nucleus === '13C') { const sum = peaks.reduce((s, p) => s + (p.intensity || 1), 0); notes.push(`${nucleus}: ${peaks.length} signals, ${sum} carbons counting the ×n marks`); }
+    spectra.push(sp);
+  });
+  const source = { id: 'given', label: label || 'Peak list as given', covers: raw };
+  if (url) source.url = url;
+  return { spectra, source, unparsed, notes };
+}

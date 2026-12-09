@@ -106,6 +106,11 @@ td.as{color:var(--ok);font-weight:700}
 .script p::after{content:"";display:block;clear:both}
 .note{margin:10px 0 0;font-size:12px;color:var(--muted);max-width:78ch}
 .note.warn{color:var(--hot);font-weight:600}
+.prov{flex:none;border:1px solid var(--ok);color:var(--ok);background:none;border-radius:999px;font:650 12px var(--sans);padding:4px 11px;cursor:pointer;white-space:nowrap}
+.prov.bad{border-color:var(--hot);color:#fff;background:var(--hot)}
+sup.sr{font:600 9.5px var(--mono);color:var(--k-cosy);margin-left:1px}
+.ledger{margin:8px 0 0;font-size:12.5px;max-width:78ch}
+.ledger b{font-family:var(--mono)}
 .src{margin:4px 0 0;padding-left:18px;font-size:12.5px;max-width:78ch;display:flex;flex-direction:column;gap:6px}
 .src a{color:var(--k-cosy);word-break:break-all}
 .src div{color:var(--muted)}
@@ -135,6 +140,7 @@ svg .mono{font-family:var(--mono)}
 <div class="app" id="app" data-lang="both">
   <header class="top">
     <h1 id="title" class="inl"></h1>
+    <button type="button" id="prov" class="prov inl"></button>
     <div class="tools">
       <div class="seg say" id="saybox" role="group" aria-label="Read aloud">
         <span class="inl short"><span class="zh">朗读</span><span class="en">Read</span></span>
@@ -198,6 +204,10 @@ function lines(sp){
   if (sp._l) return sp._l;
   const mhz = sp.mhz || (sp.nucleus === '1H' ? 400 : 100), out = [];
   for (const p of sp.peaks){
+    if (Array.isArray(p.span) && !p.J){        // a reported range with no detail: a featureless lump across it, no invented lines
+      const [hi, lo] = p.span, k = 24, step = (hi-lo)/k, g = Math.max(step*1.2, 0.6/mhz), area = (p.nH ?? p.intensity ?? 1)/k;
+      for (let j = 0; j < k; j++) out.push({ppm: lo+step*(j+.5), a: area*(1.1/400/2)/g, g, id:p.id});
+      continue; }
     const toks = String(p.mult||'s').match(/sext|sept|quint|br|[sdtqpm]/g) || ['s'];
     const J = [].concat(p.J ?? []); let ji = 0, ls = [{o:0,w:1}];
     for (const t of toks){ const n = SPLIT[t]; if (!n) continue; const j = J[ji++] ?? 7, nl = [];
@@ -224,7 +234,12 @@ function ticks(hi, lo, target){
   for (let v = Math.ceil(lo/st-1e-9)*st; v <= hi+1e-9; v += st) out.push(+v.toFixed(6));
   return {out, dec: Math.max(0, -Math.floor(Math.log10(st)+1e-9))};
 }
+const shiftText = (p, d) => (p.est ? '≈' : '') + (Array.isArray(p.span) ? `${p.span[0].toFixed(d)}–${p.span[1].toFixed(d)}` : p.ppm.toFixed(d));
 const multText = p => (p.mult||'s') + (p.J != null ? `, J ${p.Jest ? '≈' : '='} ${[].concat(p.J).join(', ')} Hz` : '');
+/* provenance: the builder hands over, per peak, which numbered source each shift and J was found in */
+const PV = SPEC._prov || {ledger:{}, summary:null};
+const srcMark = ks => ks && ks.length ? `<sup class="sr">${ks.join(',')}</sup>` : '';
+const jMark = p => { const j = PV.ledger[p.id]?.j || []; return srcMark([...new Set(j.flat())]); };
 
 /* ---------- stage drawing ---------- */
 const stage = $('#stage');
@@ -279,7 +294,7 @@ function draw1d(W, H, hl){
     if (hot){ const x1 = Math.min(X(pmax), cx-8), x2 = Math.max(X(pmin), cx+8);
       o += `<rect class="pop" x="${x1}" y="${t-8}" width="${x2-x1}" height="${base-t+8}" rx="4" fill="var(--hot-soft)"/>`; }
     if (hot || as[p.id]){
-      const txt = hot ? `${as[p.id] ? as[p.id]+' · ' : ''}δ ${p.est ? '≈' : ''}${p.ppm.toFixed(sp.nucleus === '1H' ? 2 : 1)}${p.mult ? ' '+p.mult : ''}${p.nH ? ' · '+p.nH+'H' : ''}` : as[p.id];
+      const txt = hot ? `${as[p.id] ? as[p.id]+' · ' : ''}δ ${shiftText(p, sp.nucleus === '1H' ? 2 : 1)}${p.mult ? ' '+p.mult : ''}${p.nH ? ' · '+p.nH+'H' : ''}` : as[p.id];
       labs.push({cx, top, txt, hot, w: txt.length*(hot ? 7.3 : 6.8)});
     }
   }
@@ -368,10 +383,14 @@ function drawMol(){
 
 /* ---------- table + transcript panels (shown in the stage) ---------- */
 const TAGS = {ask:{zh:'想一想',en:'Think'}, text:{zh:'观察',en:'Observe'}, rule:{zh:'依据',en:'Rule'}, so:{zh:'结论',en:'So'}, check:{zh:'核对',en:'Check'}};
+function ledgerHtml(){
+  const m = PV.summary; if (!m || !(SPEC.sources||[]).length) return '';
+  return `<p class="ledger"><span class="zh">逐值核对：<b>${m.measured}</b> 项能在下列来源里找到原数（右上角小号数字是来源编号）`+(m.estimate ? `，<b>${m.estimate}</b> 项是文献典型值（≈）` : '')+(m.expected ? `，<b>${m.expected}</b> 个 2D 峰是按结构预期（*）` : '')+`。</span><span class="en">Value check: <b>${m.measured}</b> values are found in the sources below (small superscripts give the source number)`+(m.estimate ? `; <b>${m.estimate}</b> are typical literature values (≈)` : '')+(m.expected ? `; <b>${m.expected}</b> 2D peaks are expected from the structure (*)` : '')+`.</span></p>`;
+}
 function sourcesHtml(){
   const anyEst = SPEC.spectra.some(sp => sp.peaks.some(p => p.est || p.Jest || p.expected));
   return `<h3 class="inl"><span class="zh">数据来源</span><span class="en">Data sources</span></h3>` +
-    ((SPEC.sources||[]).length ? `<ul class="src">${SPEC.sources.map(q => `<li>${q.url ? `<a href="${esc(q.url)}" target="_blank" rel="noopener">${esc(q.label||q.url)}</a>` : esc(q.label||'')}${q.covers ? `<div>${bi(q.covers)}</div>` : ''}</li>`).join('')}</ul>`
+    ledgerHtml() + ((SPEC.sources||[]).length ? `<ol class="src">${SPEC.sources.map(q => `<li>${q.url ? `<a href="${esc(q.url)}" target="_blank" rel="noopener">${esc(q.label||q.url)}</a>` : esc(q.label||'')}${q.covers ? `<div>${bi(q.covers)}</div>` : ''}</li>`).join('')}</ol>`
       : `<p class="note warn inl"><span class="zh">这份讲解没有注明数据来源，数值未经核对。</span><span class="en">No data source is given for this walkthrough. The values are unverified.</span></p>`) +
     (anyEst ? `<p class="note"><span class="zh">"≈" 表示文献典型值，不是所引实测谱的读数。2D 谱里灰色虚线圈和带 * 的标签表示按结构预期的相关峰，所引来源没有逐个列出。</span><span class="en">"≈" marks a typical literature value, not a reading from the cited spectrum. In 2D maps, grey dashed rings and labels with * are correlations expected from the structure that the cited source does not list individually.</span></p>` : '') +
     `<p class="note"><span class="zh">谱线形状由程序根据峰表画出，是示意图，不是原始谱图。</span><span class="en">Line shapes are drawn by the program from the peak list. They are schematic, not the original spectra.</span></p>`;
@@ -380,7 +399,7 @@ function tablePanel(){
   const on = new Set(steps[i].peaks||[]), as = state().assign;
   return SPEC.spectra.filter(sp => sp.kind !== '2d').map(sp => { const h = sp.nucleus === '1H';
     return `<h3>${esc(spName(sp))}</h3><div class="tw"><table><thead><tr><th>δ / ppm</th>${h ? '<th class="inl"><span class="zh">裂分</span><span class="en">mult.</span></th><th>∫</th>' : '<th class="inl"><span class="zh">类型</span><span class="en">type</span></th>'}<th class="inl"><span class="zh">归属</span><span class="en">assignment</span></th></tr></thead><tbody>` +
-      [...sp.peaks].sort((a,b) => b.ppm-a.ppm).map(p => `<tr${on.has(p.id) ? ' class="on"' : ''}><td class="num">${p.est ? '≈' : ''}${p.ppm.toFixed(h ? 2 : 1)}</td>${h ? `<td class="num">${esc(multText(p))}</td><td class="num">${p.nH ? p.nH+'H' : ''}</td>` : `<td class="num">${esc(p.type||'')}</td>`}<td class="as">${esc(as[p.id]||'')}</td></tr>`).join('') + `</tbody></table></div>`;
+      [...sp.peaks].sort((a,b) => b.ppm-a.ppm).map(p => `<tr${on.has(p.id) ? ' class="on"' : ''}><td class="num">${shiftText(p, h ? 2 : 1)}${srcMark(PV.ledger[p.id]?.d)}</td>${h ? `<td class="num">${esc(multText(p))}${jMark(p)}</td><td class="num">${p.nH ? p.nH+'H' : ''}</td>` : `<td class="num">${esc(p.type||'')}</td>`}<td class="as">${esc(as[p.id]||'')}</td></tr>`).join('') + `</tbody></table></div>`;
   }).join('') + `<p class="note inl"><span class="zh">归属一栏随步骤逐行填上。</span><span class="en">The assignment column fills in as the steps proceed.</span></p>` + sourcesHtml();
 }
 function scriptPanel(){
@@ -461,6 +480,11 @@ document.querySelectorAll('[data-lang-btn]').forEach(b => b.addEventListener('cl
 let saved = null; try { saved = localStorage.getItem('nmr-lang'); } catch {}
 setLang(['zh','en','both'].includes(saved) ? saved : (SPEC.lang || 'both'));
 $('#title').innerHTML = bi(SPEC.title);
+{ const b = $('#prov'), m = PV.summary, n = (SPEC.sources||[]).length;
+  if (!n){ b.classList.add('bad'); b.innerHTML = '<span class="zh">⚠ 数据未核对</span><span class="en">Unverified data</span>'; }
+  else b.innerHTML = `<span class="zh">✓ 实测数据 · ${n} 个来源</span><span class="en">Measured data · ${n} source${n > 1 ? 's' : ''}</span>`;
+  b.title = m ? `${m.measured} sourced · ${m.estimate} ≈ · ${m.expected} *` : '';
+  b.addEventListener('click', () => { peek = '#table'; tabs(); panel('#table'); stage.querySelector('.ledger, .note.warn')?.scrollIntoView({block:'start'}); }); }
 show(0);
 let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (cur) draw(peek ? [] : steps[i].peaks); drawMol(); }, 120); });
 })();
