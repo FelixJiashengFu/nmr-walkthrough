@@ -18,7 +18,8 @@ export function pack(out = join(root, 'standalone-skill', 'nmr-step-walkthrough'
   const from = md.indexOf('2. Otherwise, if this skill sits inside'), to = md.indexOf('\n3. Otherwise hand-write');
   if (from < 0 || to < 0) throw new Error('SKILL.md: build steps not found');
   const step = '2. Otherwise use the builder bundled in this skill folder. Read `builder/SCHEMA.md` and `builder/examples/vanillin.json`, write a spec, and run `node builder/server.mjs --build spec.json out.html --standalone` (needs Node.js 18+, no other dependencies). The method is in `builder/STYLE-GUIDE.md`.';
-  writeFileSync(join(out, 'SKILL.md'), md.slice(0, from) + step + md.slice(to));
+  // Inside the standalone folder the CLI lives in builder/.
+  writeFileSync(join(out, 'SKILL.md'), (md.slice(0, from) + step + md.slice(to)).replaceAll('`node server.mjs --', '`node builder/server.mjs --'));
   return out;
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) console.log('packed ' + pack(process.argv[2] && resolve(process.argv[2])));
