@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "nmr-walkthrough",
   "display_name": "NMR Walkthrough",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Build click-to-advance, bilingual NMR structure-solving walkthroughs from real, sourced data.",
   "long_description": "Turns a solved NMR structure problem into one self-contained HTML page: spectra drawn from the peak list with zoom and highlighting, 2D maps (COSY, HSQC, HMBC, NOESY), a structure that grows step by step, a running assignment table, read-aloud and a full transcript, in 中文 and English. Every value must come from the user's spectra or a cited source: the validator traces each shift, J and 2D experiment back to the source text, checks the structure against the formula, and rejects specs without sources. Pages are written to ~/nmr-walkthroughs unless NMR_WALKTHROUGH_DIR is set.",
   "author": {
