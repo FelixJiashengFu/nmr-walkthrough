@@ -289,7 +289,7 @@ function handle(msg, { http = false } = {}) {
     return ok({
       protocolVersion: params?.protocolVersion || '2025-06-18',
       capabilities: { tools: {} },
-      serverInfo: { name: 'nmr-walkthrough', version: '1.5.0' },
+      serverInfo: { name: 'nmr-walkthrough', version: '1.6.0' },
       instructions:
         "Builds click-to-advance bilingual NMR structure-solving walkthroughs. Call nmr_walkthrough_guide first. If the user gave a peak list as text, turn it into spectra with parse_nmr_peak_list instead of retyping it. Write the spec, validate_nmr_walkthrough, then build_nmr_walkthrough. All data must be real: use the user's own spectra or a cited measured source, list it in spec.sources with covers quoting the numbers it gives, and never present recalled or guessed values as measured. validate checks every shift and J against those quotes.",
     });
