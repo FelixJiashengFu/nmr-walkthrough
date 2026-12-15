@@ -10,8 +10,8 @@
   "en": "^{1}H, ^{13}C, HMQC and HMBC in CDCl_{3} (500 MHz). Deduce the structure, place each of the three substituents, and assign every peak."
  },
  "note": {
-  "zh": "全部位移和 HMQC、HMBC 相关都取自下面所列来源的实测数据。带 ≈ 的 J 值是文献典型值。",
-  "en": "All shifts and the HMQC and HMBC correlations are measured data from the source listed below. J values marked ≈ are typical literature values."
+  "zh": "位移和相关关系按犹他大学海报整理。两个带 * 的 HMQC 峰按结构预期，J ≈ 仅用于绘图。",
+  "en": "Shifts and assignments follow the Utah poster. Two HMQC peaks marked * are predictions. J values marked ≈ illustrate the splitting."
  },
  "answer": {
   "zh": "答案：4-羟基-3-甲氧基苯甲醛（香草醛）",
@@ -19,19 +19,53 @@
  },
  "sources": [
   {
-   "label": "University of Utah, Dept. of Chemistry: vanillin NMR report (500 MHz, CDCl3, 100 mM, TMS)",
-   "url": "https://www.chemistry.utah.edu/wp-content/uploads/sites/15/2024/11/vanillin.pdf",
+   "label": "C. T. Bruett & P. F. Flynn · University of Utah · Vanillin, Tables 1–2 and Figs. 6–8 (500 MHz, CDCl3, 100 mM, TMS)",
+   "url": "https://www.chemistry.utah.edu/nmr_assignment_of_vanillin/",
    "covers": {
-    "zh": "实测：6 个 ^{1}H 位移（9.83、7.43、7.27 溶剂、7.05、6.29、3.97），8 个 ^{13}C 位移（191.0、151.7、147.2、129.9、127.6、114.4、108.7、56.1）和溶剂的 77.0；HMQC：7.05 的 H 连 114.4，7.43 处有两个 H，OH 不与任何碳相关；HMBC：3.97 只与 147.2 相关，6.29 与 114.4、147.2、151.7 相关，9.83 与 108.7、129.9 相关。该报告没有给出 J 的数值，也没有 NOESY。",
-    "en": "Measured: six ^{1}H shifts (9.83, 7.43, 7.27 solvent, 7.05, 6.29, 3.97), eight ^{13}C shifts (191.0, 151.7, 147.2, 129.9, 127.6, 114.4, 108.7, 56.1) plus the solvent at 77.0; HMQC: the 7.05 proton sits on 114.4, two protons lie at 7.43, and the OH correlates with no carbon; HMBC: 3.97 correlates only with 147.2, 6.29 with 114.4, 147.2 and 151.7, and 9.83 with 108.7 and 129.9. The report gives no J values in Hz and no NOESY."
-   }
-  },
-  {
-   "label": "UNC Pembroke: vanillin assignment sheet",
-   "url": "https://www.uncp.edu/sites/default/files/2024-04/vanillin_1.pdf",
-   "covers": {
-    "zh": "第二份独立数据，用来交叉核对：^{13}C 191.06、151.92、147.22、129.41、127.29、114.46、108.89、55.80，与上面相差都在 0.5 ppm 以内；并记录 7.03 处的双峰线距约 9 Hz（未注明场强）。",
-    "en": "A second, independent data set used as a cross-check: ^{13}C 191.06, 151.92, 147.22, 129.41, 127.29, 114.46, 108.89, 55.80, all within 0.5 ppm of the values above; it also records a doublet near 7.03 with a spacing of about 9 Hz (field strength not stated)."
+    "zh": "实测：6 个 ^{1}H 位移（9.83、7.43、7.27 溶剂、7.05、6.29、3.97），8 个 ^{13}C 位移（191.0、151.7、147.2、129.9、127.6、114.4、108.7、56.1）和溶剂的 77.0；HMQC：7.05 的 H 连 114.4，7.43 处有两个 H，OH 不与任何碳相关；HMBC：3.97 只与 147.2 相关，6.29 与 114.4、147.2、151.7 相关，9.83 与 108.7、129.9 相关。该报告没有给出 J 的数值，也没有 NOESY。 下列二维坐标按表 1、2 的位移和图 6、7 的归属配对。本页按环碳编号标氢，海报图 1 的 H1、H2、H3 分别对应本页 H-2、H-5、H-6。",
+    "en": "Measured: six ^{1}H shifts (9.83, 7.43, 7.27 solvent, 7.05, 6.29, 3.97), eight ^{13}C shifts (191.0, 151.7, 147.2, 129.9, 127.6, 114.4, 108.7, 56.1) plus the solvent at 77.0; HMQC: the 7.05 proton sits on 114.4, two protons lie at 7.43, and the OH correlates with no carbon; HMBC: 3.97 correlates only with 147.2, 6.29 with 114.4, 147.2 and 151.7, and 9.83 with 108.7 and 129.9. The report gives no J values in Hz and no NOESY. Pairs use the shifts in Tables 1–2 and assignments in Figs. 6–7. We number protons by ring carbon. H1, H2 and H3 in Fig. 1 correspond to H-2, H-5 and H-6 here."
+   },
+   "correlations": {
+    "HMQC": [
+     [
+      7.43,
+      127.6
+     ],
+     [
+      7.43,
+      108.7
+     ],
+     [
+      7.05,
+      114.4
+     ]
+    ],
+    "HMBC": [
+     [
+      3.97,
+      147.2
+     ],
+     [
+      6.29,
+      114.4
+     ],
+     [
+      6.29,
+      147.2
+     ],
+     [
+      6.29,
+      151.7
+     ],
+     [
+      9.83,
+      108.7
+     ],
+     [
+      9.83,
+      129.9
+     ]
+    ]
    }
   }
  ],
@@ -44,8 +78,8 @@
     "label": "",
     "num": "1",
     "numAt": [
-     12.0,
-     0.0
+     12,
+     0
     ]
    },
    {
@@ -55,7 +89,7 @@
     "label": "",
     "num": "2",
     "numAt": [
-     6.0,
+     6,
      10.4
     ]
    },
@@ -66,7 +100,7 @@
     "label": "",
     "num": "3",
     "numAt": [
-     -6.0,
+     -6,
      10.4
     ]
    },
@@ -77,8 +111,8 @@
     "label": "",
     "num": "4",
     "numAt": [
-     -12.0,
-     0.0
+     -12,
+     0
     ]
    },
    {
@@ -88,7 +122,7 @@
     "label": "",
     "num": "5",
     "numAt": [
-     -6.0,
+     -6,
      -10.4
     ]
    },
@@ -99,7 +133,7 @@
     "label": "",
     "num": "6",
     "numAt": [
-     6.0,
+     6,
      -10.4
     ]
    },
@@ -413,12 +447,12 @@
  "steps": [
   {
    "title": {
-    "zh": "不饱和度：5",
-    "en": "Degrees of unsaturation: 5"
+    "zh": "先算不饱和度",
+    "en": "Count the degrees of unsaturation"
    },
    "text": {
-    "zh": "C_{8}H_{8}O_{3} 的不饱和度是 5。只有 8 个碳却有 5 个不饱和度，这个数字本身就在提示结构类型。",
-    "en": "C_{8}H_{8}O_{3} has 5 degrees of unsaturation. Five on only eight carbons is itself a hint about the structure type."
+    "zh": "分子式 C_{8}H_{8}O_{3} 给出 5 个不饱和度。",
+    "en": "The formula C_{8}H_{8}O_{3} gives five degrees of unsaturation."
    },
    "board": [
     "DBE = (2×8 + 2 − 8) / 2 = 5",
@@ -429,8 +463,8 @@
     "en": "A benzene ring accounts for 4 (three C=C plus one ring)."
    },
    "so": {
-    "zh": "很可能是一个苯环，再加一个双键或一个环。先当作假设，后面用谱图验证。",
-    "en": "Probably one benzene ring plus one more double bond or ring. Keep it as a hypothesis to test."
+    "zh": "先检验苯环假设。若成立，还要找一个双键或一个环。",
+    "en": "Test the benzene hypothesis first. That would leave one more double bond or ring."
    }
   },
   {
@@ -511,8 +545,8 @@
     "en": "δ 3.97 is a 3H singlet. We enter here because integral, multiplicity and shift are all unambiguous."
    },
    "rule": {
-    "zh": "单峰说明邻位没有 H；3.7–4.0 ppm 的甲基连在 O 上。",
-    "en": "A singlet means no neighbouring H. A methyl at 3.7–4.0 ppm sits on oxygen."
+    "zh": "单峰表示没有分辨出偶合。结合 3H 积分与约 4 ppm 的位移，优先考虑连氧的甲基。",
+    "en": "No splitting is resolved. A 3H signal near 4 ppm suggests a methyl group bonded to oxygen."
    },
    "so": {
     "zh": "片段一：–OCH_{3}。",
@@ -545,8 +579,8 @@
     "en": "δ 9.83 and δ 6.29 are 1H singlets. Which is on carbon and which on oxygen, and how would you test it?"
    },
    "text": {
-    "zh": "δ 9.83 在很低场；δ 6.29 的位置不属于任何常见的 C–H 类型。",
-    "en": "δ 9.83 lies at very low field. δ 6.29 fits no common C–H type."
+    "zh": "两峰各占 1H。δ 9.83 明显偏低场，δ 6.29 的归属仍不明确。",
+    "en": "Each signal accounts for 1H. The signal at δ 9.83 is far downfield. The assignment at δ 6.29 is still open."
    },
    "rule": {
     "zh": "9.5–10 ppm 的单峰是醛基 H。酚羟基在 CDCl_{3} 里常在 5–7 ppm，位置随浓度和温度移动。",
@@ -557,8 +591,8 @@
     "en": "Fragment 2: –CHO, which is the fifth degree of unsaturation. Fragment 3: –OH, tentatively. All three oxygens are used."
    },
    "check": {
-    "zh": "OH 只是暂定。HMQC 可以检验：连在氧上的 H 不会与任何碳出现交叉峰。",
-    "en": "The OH is only tentative. HMQC can test it: a proton on oxygen shows no cross peak to any carbon."
+    "zh": "若 δ 6.29 属于 OH，通常看不到直接相连的 H–C 相关。还要检查 HMBC。",
+    "en": "An OH at δ 6.29 should lack a one-bond H–C peak. Check HMBC for additional evidence."
    },
    "assign": {
     "hCHO": "CHO",
@@ -584,16 +618,16 @@
     "en": "δ 7.05 is a clean doublet (1H). δ 7.43 is 2H, but the two protons have almost the same shift and merge into one lump whose splitting cannot be read."
    },
    "rule": {
-    "zh": "苯环参考值：邻位 ^{3}J ≈ 7–9 Hz，间位 ^{4}J ≈ 1–3 Hz。7.05 的双峰裂距是邻位大小，说明这个 H 恰好有一个邻位 H。",
-    "en": "Benzene reference values: ortho ^{3}J ≈ 7–9 Hz, meta ^{4}J ≈ 1–3 Hz. The doublet at 7.05 has an ortho-sized spacing, so this H has exactly one ortho H neighbour."
+    "zh": "图 8 的 COSY 显示 7.05 与 7.43 区域有偶合。仅凭双峰形状，不能确定相隔几根键。",
+    "en": "COSY in Fig. 8 links 7.05 to the 7.43 region. The doublet alone cannot establish the bond count."
    },
    "so": {
-    "zh": "苯环上有 3 个 H 和 3 个取代基，其中至少两个 H 相邻。具体怎么排，这张谱定不了。",
-    "en": "The ring has 3 H and 3 substituents, and at least two H are adjacent. This spectrum cannot fix the exact arrangement."
+    "zh": "芳环上有 3 个 H。先把 7.05 和 7.43 中的一个 H 当作可能的邻位质子。",
+    "en": "There are three aromatic protons. A proton at 7.43 is a candidate ortho neighbour of the one at 7.05."
    },
    "check": {
-    "zh": "这里是偶然重叠，不要硬读 7.43 的峰形。J ≈ 8 Hz 是典型值：所引报告只写了\"双峰\"，第二份数据记录的线距约 9 Hz。",
-    "en": "This is accidental overlap, so do not force a reading of the 7.43 lump. J ≈ 8 Hz is a typical value: the cited report only says doublet, and the second data set records a spacing of about 9 Hz."
+    "zh": "报告只描述了双峰。图中 J ≈ 8.2 Hz 用来示意裂分，不能拿它反推位置。",
+    "en": "The report describes a doublet. J ≈ 8.2 Hz is a drawing estimate and cannot establish the substitution pattern."
    }
   },
   {
@@ -625,6 +659,10 @@
     "cS": "CDCl3",
     "c56": "OCH3",
     "c191": "CHO"
+   },
+   "check": {
+    "zh": "δ 77.0 的位置来自海报。溶剂峰的 J ≈ 32 Hz 只用于绘图。",
+    "en": "The poster reports δ 77.0. The solvent splitting uses an illustrative J ≈ 32 Hz."
    }
   },
   {
@@ -653,20 +691,20 @@
     "en": "The lump at 7.43 cannot be separated in the proton spectrum. What happens along the carbon axis?"
    },
    "text": {
-    "zh": "7.05 的 H 连在 114.4 上。7.43 这一列出现两个交叉峰，分别对着 127.6 和 108.7。6.29 的 H 没有任何交叉峰。",
-    "en": "The 7.05 proton sits on 114.4. The 7.43 column shows two cross peaks, to 127.6 and to 108.7. The 6.29 proton has no cross peak at all."
+    "zh": "δ 7.43 对应两个碳位移，127.6 和 108.7。δ 7.05 对应 114.4。",
+    "en": "The δ 7.43 column intersects both 127.6 and 108.7. The proton at 7.05 correlates with 114.4."
    },
    "rule": {
-    "zh": "HMQC（和 HSQC 一样）只显示直接相连的 H–C。两个 H 的氢位移相同，但它们的碳相差近 20 ppm，在碳维上自然分开。",
-    "en": "HMQC, like HSQC, shows only directly bonded H–C pairs. The two protons share a proton shift, but their carbons differ by almost 20 ppm and separate along the carbon axis."
+    "zh": "HMQC 沿碳维分开了两个重叠的芳氢。每个交叉峰都指向一个直接相连的 H–C 对。",
+    "en": "HMQC separates the two overlapping aromatic protons along the carbon axis. Each cross peak indicates a directly bonded H–C pair."
    },
    "so": {
-    "zh": "7.43 确实是两个不同的 CH。带氢的芳碳：127.6、114.4、108.7；不带氢的：151.7、147.2、129.9。6.29 确认是 OH。",
-    "en": "7.43 really is two different CH groups. Protonated ring carbons: 127.6, 114.4, 108.7. Non-protonated: 151.7, 147.2, 129.9. The 6.29 signal is confirmed as OH."
+    "zh": "δ 7.43 包含两个不同的 CH。全谱中 δ 6.29 缺少直接 H–C 相关，支持 OH 归属。",
+    "en": "Two distinct CH groups overlap at δ 7.43. In the full spectrum, no one-bond peak at δ 6.29 supports the OH assignment."
    },
    "check": {
-    "zh": "灰色虚线圈（9.83/191.0 和 3.97/56.1）是按归属预期的相关峰，所引报告的正文没有逐个写出。",
-    "en": "The grey dashed rings (9.83/191.0 and 3.97/56.1) are correlations expected from the assignment. The cited report does not spell them out."
+    "zh": "切回全谱可查看 9.83/191.0 和 3.97/56.1。两对以 * 标记，未作为独立证据。",
+    "en": "The full map shows 9.83/191.0 and 3.97/56.1 with *. Both are expected from the assignment."
    }
   },
   {
@@ -732,8 +770,8 @@
   },
   {
    "title": {
-    "zh": "HMBC：让 OH 的氢来定位",
-    "en": "HMBC: let the OH proton do the locating"
+    "zh": "用 OH 的 HMBC 相关确定邻位",
+    "en": "Locate the neighbours of the OH group"
    },
    "spectrum": "hmbc",
    "zoom": {
@@ -756,20 +794,20 @@
     "en": "Which carbons can the OH proton see over 2–3 bonds?"
    },
    "text": {
-    "zh": "OH（6.29）与三个碳相关：151.7、147.2 和 114.4。",
-    "en": "The OH (6.29) correlates with three carbons: 151.7, 147.2 and 114.4."
+    "zh": "δ 6.29 的 OH 与 151.7、147.2 和 114.4 三个芳碳相关。",
+    "en": "The OH at δ 6.29 correlates with three ring carbons at 151.7, 147.2 and 114.4 ppm."
    },
    "rule": {
-    "zh": "H–O–C 是两根键（它自己的碳），H–O–C–C 是三根键（两个邻位碳）。所以 OH 看到的正好是本位碳和左右两个邻居。",
-    "en": "H–O–C is two bonds (its own carbon) and H–O–C–C is three bonds (the two ortho carbons). The OH therefore sees exactly its own carbon and both neighbours."
+    "zh": "H–O–C 跨两根键。再沿环走一根键，就到两侧的邻碳。",
+    "en": "H–O–C spans two bonds. A third bond along the ring reaches either neighbour."
    },
    "so": {
-    "zh": "151.7（C–OH）的两个邻居是 147.2 和 114.4。也就是说：OCH_{3} 和 OH 相邻，OH 的另一侧是带着 7.05 那个 H 的 CH。",
-    "en": "The neighbours of 151.7 (C–OH) are 147.2 and 114.4. So OCH_{3} and OH are adjacent, and on the other side of the OH is the CH that carries the 7.05 proton."
+    "zh": "C–OH 两侧分别是 C–OCH_{3} 和带 δ 7.05 芳氢的 CH。",
+    "en": "The C–OH carbon lies between C–OCH_{3} and the CH bearing the δ 7.05 proton."
    },
    "check": {
-    "zh": "OH 的 HMBC 峰不是每次都能看到：交换太快时会消失。这份谱里看到了，是很有用的证据。",
-    "en": "HMBC peaks from an OH are not always visible: fast exchange wipes them out. Here they are seen, and they are valuable evidence."
+    "zh": "OH 交换过快会使相关峰消失。本例的三个峰都能在报告中查到。",
+    "en": "Rapid exchange can hide OH correlations. The report lists all three here."
    },
    "reveal": {
     "atoms": [
@@ -890,12 +928,12 @@
     "en": "Two shift rules. First: an aryl OCH_{3} flanked by substituents on both sides has its carbon at 60–62 ppm; with an H on at least one side it is at 55–56 ppm. Second: an aromatic CH shielded below 110 ppm normally sits next to an oxygen-bearing carbon."
    },
    "so": {
-    "zh": "OCH_{3} 在 56.1：它旁边必须有一个 CH，B 排除。108.7 的 CH 夹在 C-1 和 C-3 之间，正是 A 里的 C-2。结构是 A。",
-    "en": "The OCH_{3} is at 56.1, so it must have a CH beside it, and B is ruled out. The CH at 108.7 lies between C-1 and C-3, which is C-2 in A. The structure is A."
+    "zh": "56.1 更符合甲氧基旁有 CH 的候选 A。108.7 的 CH 放在 C-1 和 C-3 之间，也符合这一判断。",
+    "en": "The shift at 56.1 favours A, with a CH next to the methoxy substituent. Placing the CH at 108.7 between C-1 and C-3 fits this interpretation."
    },
    "check": {
-    "zh": "这一步用的是位移规律，属于\"指向\"而不是直接证明。直接的证明是 NOE：OCH_{3} 应当与 H-2 相关。所引数据里没有 NOESY，所以这里不画。",
-    "en": "This step uses shift rules, so it points to A but is not a direct proof. The direct proof would be an NOE from OCH_{3} to H-2. The cited data contain no NOESY, so none is drawn here."
+    "zh": "位移规律只提供倾向。若要进一步区分，可检验 OCH_{3} 与 H-2 的空间相关。原报告没有 NOESY。",
+    "en": "Shift trends are suggestive. A through-space contact between OCH_{3} and H-2 would help distinguish the candidates. The report contains no NOESY."
    },
    "reveal": {
     "atoms": [
@@ -927,8 +965,8 @@
     "en": "Check: every atom of C_{8}H_{8}O_{3} is used; 5 degrees of unsaturation = 4 for the ring + 1 for C=O; all 5 sample proton signals (8H) and 8 carbons are assigned, and the solvent is accounted for. All six measured HMBC correlations span 2 or 3 bonds in the structure."
    },
    "so": {
-    "zh": "结构确定：4-羟基-3-甲氧基苯甲醛，也就是香草醛。",
-    "en": "The structure is settled: 4-hydroxy-3-methoxybenzaldehyde, better known as vanillin."
+    "zh": "综合各谱，最符合的是 4-羟基-3-甲氧基苯甲醛（香草醛）。",
+    "en": "The best fit is 4-hydroxy-3-methoxybenzaldehyde, also called vanillin."
    },
    "check": {
     "zh": "想把 H-2 和 H-6 分开看，可以换溶剂（例如 DMSO-d_{6}）重测。",

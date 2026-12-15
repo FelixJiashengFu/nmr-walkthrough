@@ -19,11 +19,23 @@
  },
  "sources": [
   {
-   "label": "University of Utah, Dept. of Chemistry: 4-allylanisole (estragole) NMR report (1H and gCOSY 800 MHz, 13C 125 MHz, gHMQC; CDCl3 with 1% TMS)",
-   "url": "https://www.chemistry.utah.edu/wp-content/uploads/sites/15/2024/11/4allylanisole.pdf",
+   "label": "University of Utah, Dept. of Chemistry: 4-allylanisole (estragole) NMR report (1H and gCOSY 800 MHz, 13C on a 500 MHz instrument, gHMQC; CDCl3 with 1% TMS)",
+   "url": "https://www.chemistry.utah.edu/nmr_assignment_of_4allylanisole/",
    "covers": {
-    "zh": "实测：^{1}H 位移 7.07（H2/H6）、6.81（H3/H5）、5.93（H8，复杂多重峰）、5.03/5.02（H9 的两个 H）、3.72（H10，单峰）、3.30（H7，双峰）；^{13}C 位移 158.12（C4）、138.01（C8）、132.15（C1）、129.60（C2/C6）、115.49（C9）、113.94（C3/C5）、55.25（C10）、39.45（C7）；gCOSY：H8 和 H9 都与 H7 相关，H7 还与 H2/H6 相关；gHMQC：H3/H5 连 C3/C5，H2/H6 连 C2/C6。原子编号沿用该报告。该报告没有 HMBC、积分和 J 值，芳香 H 的峰形也没有描述。",
-    "en": "Measured: ^{1}H shifts 7.07 (H2/H6), 6.81 (H3/H5), 5.93 (H8, complex multiplet), 5.03/5.02 (the two H9), 3.72 (H10, singlet), 3.30 (H7, doublet); ^{13}C shifts 158.12 (C4), 138.01 (C8), 132.15 (C1), 129.60 (C2/C6), 115.49 (C9), 113.94 (C3/C5), 55.25 (C10), 39.45 (C7); gCOSY: H8 and H9 both correlate with H7, and H7 also with H2/H6; gHMQC: H3/H5 on C3/C5 and H2/H6 on C2/C6. Atom numbering follows the report. The report has no HMBC, no integrals and no J values, and does not describe the aromatic multiplet shapes."
+    "zh": "实测：^{1}H 位移 7.07（H2/H6）、6.81（H3/H5）、5.93（H8，复杂多重峰）、5.03/5.02（H9 的两个 H）、3.72（H10，单峰）、3.30（H7，双峰）；^{13}C 位移 158.12（C4）、138.01（C8）、132.15（C1）、129.60（C2/C6）、115.49（C9）、113.94（C3/C5）、55.25（C10）、39.45（C7）；gCOSY：H8 和 H9 都与 H7 相关，H7 还与 H2/H6 相关；gHMQC：H3/H5 连 C3/C5，H2/H6 连 C2/C6。原子编号沿用该报告。该报告没有 HMBC、积分和 J 值，芳香 H 的峰形也没有描述。 HMQC 配对按图 6 和末尾的位移表整理。",
+    "en": "Measured: ^{1}H shifts 7.07 (H2/H6), 6.81 (H3/H5), 5.93 (H8, complex multiplet), 5.03/5.02 (the two H9), 3.72 (H10, singlet), 3.30 (H7, doublet); ^{13}C shifts 158.12 (C4), 138.01 (C8), 132.15 (C1), 129.60 (C2/C6), 115.49 (C9), 113.94 (C3/C5), 55.25 (C10), 39.45 (C7); gCOSY: H8 and H9 both correlate with H7, and H7 also with H2/H6; gHMQC: H3/H5 on C3/C5 and H2/H6 on C2/C6. Atom numbering follows the report. The report has no HMBC, no integrals and no J values, and does not describe the aromatic multiplet shapes. HMQC pairs use Fig. 6 and the final shift tables."
+   },
+   "correlations": {
+    "HMQC": [
+     [
+      6.81,
+      113.94
+     ],
+     [
+      7.07,
+      129.6
+     ]
+    ]
    }
   }
  ],
@@ -190,7 +202,7 @@
    "mhz": 800,
    "range": [
     7.4,
-    3.0
+    3
    ],
    "peaks": [
     {
@@ -353,13 +365,13 @@
   {
    "id": "hmqc",
    "kind": "2d",
-   "type": "HSQC",
+   "type": "HMQC",
    "name": "gHMQC",
    "x": {
     "nucleus": "1H",
     "range": [
      7.4,
-     3.0
+     3
     ],
     "ref": "h1"
    },

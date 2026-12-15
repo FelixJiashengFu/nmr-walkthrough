@@ -12,11 +12,11 @@ Explain NMR problems as a click-to-advance web page ("点一下动一下"), not 
 This rule outranks everything below.
 
 - Every shift, J value and cross peak must come from the user's own spectra or peak list, or from a cited measured source that you actually read in this session. A plausible number recalled from memory is not data. 凭记忆写出来的"差不多的数"不算数据。
-- Before writing steps, find the source and check item by item. Prefer two independent sources. List them in the spec's `sources`, each with `covers` that **quotes the numbers** it gives: shifts, J values, which 2D experiments, field strength. The validator matches every value on the page against these quotes, so a vague `covers` ("full data") leaves values untraced.
+- Before writing steps, find the source and check item by item. Prefer two independent sources. List them in the spec's `sources`, each with `covers` that **quotes the numbers** it gives: shifts, J values, which 2D experiments, field strength. Use Hz for J and MHz for frequency. If the source supplies pairs, enter them separately in `correlations` under the experiment type. Check `experiment` and `attributed` rows manually.
 - A value you computed from the source (J from two line positions, a shift read off a figure) is real but derived: write the arithmetic into `covers`, e.g. "J = (2.276 − 2.225) / 2 × 500 = 12.75 Hz", and give its uncertainty.
 - Use the source's field strength for `mhz`: multiplets are drawn at it.
 - A value the source lacks but the picture needs (often J in Hz, or a 2D peak that "should be there") is flagged `est`, `Jest` or `expected`. The page then shows ≈ or *, and that step's Check says so.
-- Never draw a spectrum type the source does not contain (for example a NOESY). Say which experiment would prove the point; do not pretend it was run.
+- Never draw a spectrum type the source does not contain (for example a NOESY). Say what a follow-up experiment could test.
 - Sources can be wrong. State a mismatch openly instead of silently replacing it with the number you believe.
 - If no real data can be found, stop and ask the user for their spectra or peak list. Do not build with invented data. The builder rejects a spec without `sources`.
 - Line shapes are drawn by the program from the peak list. Shifts are real, shapes are schematic: the page says so.
@@ -53,7 +53,7 @@ A reported range ("7.46–6.83, m") stays a range: use `span: [7.46, 6.83]`, nev
 **Before you hand it over:**
 
 - [ ] Every source has `covers` that quotes its numbers; derived values show their arithmetic.
-- [ ] `validate` reports no errors, and `--audit` shows 0 untraced values.
+- [ ] `validate` reports no errors, and `--audit --strict` passes when run as `node server.mjs --audit spec.json --strict`. Inspect any experiment-only and manually attributed rows.
 - [ ] No chemistry warning is left unexplained.
 - [ ] The prose never states a ≈ value as measured, and never mentions an experiment the sources lack as if it had been run.
 - [ ] The final step names the compound, and says plainly what the data cannot decide.
@@ -75,12 +75,12 @@ Every step has four beats, in both Chinese and English:
 2. ¹H inventory: number of signal groups, integral ratio written 1 : 1 : 2 : 3 : 3, and whether it sums to the formula.
 3. Set aside solvent, water and impurity signals, with the reason (non-integer integral, cannot fit the formula).
 4. Pick the entry signal and say why: integral, multiplicity and shift all unambiguous, or a multiplet with only one possible position.
-5. Build fragments from couplings, one fragment per step. Signals sharing a J are neighbours.
+5. Build fragments from couplings, one fragment per step. Similar measured J values suggest possible coupling. Check multiplicity, integral and COSY.
 6. ¹³C and DEPT: count carbons, check symmetry, read functional groups from shifts.
-7. HSQC: pair each H with its C. Use letters a, b, c before positions are known and number only afterwards. No cross peak means a carbon without H.
-8. COSY: walk diagonal → cross peak → diagonal, one cross peak at a time, and write the chain (H-4 → H-3 → H-2). No further cross peak means the chain ends.
+7. HSQC: pair each H with its C. Use letters a, b, c before positions are known and number only afterwards. Check sensitivity, overlap and DEPT before treating a missing cross peak as evidence for a nonprotonated carbon.
+8. COSY: walk diagonal → cross peak → diagonal, one cross peak at a time, and write the chain (H-4 → H-3 → H-2). Consider weak or unresolved couplings before ending a chain.
 9. HMBC: one key correlation per step to join fragments across quaternary carbons and heteroatoms. Keep the rest for a final cross-check.
-10. Stereochemistry from J values or NOE.
+10. Use measured J values or NOE for stereochemistry. Drawing estimates and predicted correlations cannot establish a configuration. Identify any geometry supplied by the sample label.
 11. If ambiguous, list candidate structures and eliminate them with evidence (increment estimates, a signal that should appear but does not). Say that increments give only guide values.
 12. Final check: atom count, DBE, every peak assigned, compound name. Where the data cannot decide, say so and name the experiment that would.
 
@@ -89,7 +89,7 @@ Every step has four beats, in both Chinese and English:
 - Predicted absences are evidence, but only where the expected peak should be strong.
 - Name the traps: diastereotopic CH₂, pseudo-quintets and pseudo-sextets, roof effect and higher-order patterns, extra splitting from ¹⁹F or ³¹P, accidental overlap.
 - Zoom into crowded regions.
-- Numbers: ¹H δ to two decimals, ¹³C to one, J in Hz to one decimal, decimal points throughout. Mark uncertain readings with "?".
+- Numbers: ¹H δ to two decimals, ¹³C to one, J in Hz to one decimal, decimal points throughout. Preserve extra reported precision for close signals. Mark uncertain readings with "?".
 - Keep a running table: δ, multiplicity and J, integral, assignment, rows in descending δ, assignments filled in as steps proceed.
 - Cross-peak names: H3/H4 for COSY, H3/C1 for HSQC and HMBC.
 - Tone: a teaching assistant at the board. Direct, conversational, a little humour, explicit warnings.

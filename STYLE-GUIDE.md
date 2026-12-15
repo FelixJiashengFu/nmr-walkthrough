@@ -11,15 +11,15 @@ Learned from how nmr.tips writes its solutions (the printed 1D, 2D, coupling and
   Find the source before writing and check item by item; two independent sources are better. List them in `sources`, stating exactly which values each one gives.
 - 来源没给、但画图需要的值（常见的是 J 的赫兹数和 2D 里"理应有"的相关峰），用 `est`、`Jest`、`expected` 标出来，页面会显示 ≈ 和 *，并在该步的"核对"里说明。
   Values the source lacks but the picture needs (typically J in Hz and "should be there" 2D peaks) are flagged with `est`, `Jest`, `expected`; the page shows ≈ and *, and the step's check says so.
-- 来源里没有的谱（例如 NOESY）不要画。可以说"这个实验能直接证明"，但不能假装做过。
-  Do not draw a spectrum the source lacks (a NOESY, for example). Say that the experiment would prove the point; do not pretend it was run.
-- `covers` 要**原样写出数字**：位移、J、做了哪些 2D 实验、场强。校验器拿页面上每个数去和这些数字对，写一句"数据齐全"等于什么都没写。
-  `covers` should **quote the numbers**: shifts, J, which 2D experiments, field strength. The validator matches every value on the page against them; "full data available" traces nothing.
+- 来源里没有的谱（例如 NOESY）不要画。说明补做实验能检验什么假设。
+  Do not draw a spectrum the source lacks (a NOESY, for example). Describe the hypothesis that a follow-up experiment could test.
+- `covers` 要**原样写出数字**：位移、J、做了哪些 2D 实验、场强。有二维峰表就把每对坐标写进 `correlations`。只有实验名称时须另行核对峰对。
+  `covers` should **quote the numbers**: shifts, J, which 2D experiments, field strength. Use `correlations` to record 2D pairs. Check experiment-only references by hand.
 - 从来源算出来的数（比如由两条谱线的位置算 J）是真的，但属于推算：把算式和误差写进 `covers`。
 - 来源只给了范围（如 "7.46–6.83, m"）就照写范围，用 `span`；不要自己取中点当成读数。页面会把它画成一个没有细节的宽峰。
   If the source gives only a range ("7.46–6.83, m"), keep the range with `span`; never present a midpoint as a reading. The page draws it as a featureless lump.
-- 用户给的是文本峰表时，用 `parse_nmr_peak_list` 读进来，不要手抄数字：原文会原样成为来源，每个数都能对回去。
-  When the user gives a peak list as text, read it with `parse_nmr_peak_list` instead of retyping: the text becomes the source verbatim, so every number traces back.
+- 用户给的是文本峰表时，用 `parse_nmr_peak_list` 读进来，不要手抄数字：保留原文，再复核 `unparsed` 与峰的 `note`。
+  When the user gives a peak list as text, read it with `parse_nmr_peak_list` instead of retyping: review the unparsed fragments and annotations against the retained text.
   A value computed from the source (J from two line positions) is real but derived: put the arithmetic and its uncertainty in `covers`.
 - 来源本身可能有错（学生报告尤其如此）。对不上的地方写明，不要悄悄"修正"成自己觉得对的数。
   Sources can be wrong, student reports especially. State the mismatch; do not silently replace it with the number you believe.
@@ -47,12 +47,12 @@ Every step has the same four beats, matching four fields of the player.
 2. **清点氢谱** Inventory of the ¹H spectrum: 有几组信号，积分比写成 1 : 1 : 2 : 3 : 3，加起来是否等于分子式的 H 数。
 3. **先排除不属于样品的峰** Set aside what is not the compound: 溶剂（CDCl₃ 中 CHCl₃ 约 7.26）、水（CDCl₃ 中约 1.55）、积分不成整数的杂质峰，并说明理由。
 4. **选入口信号并说明为什么** Pick the entry signal and say why: 积分、裂分、位移三样都不含糊的那个（常是甲基双峰或三重峰），或者只有一种可能位置的独特多重峰。
-5. **由偶合搭片段** Build fragments from couplings, 一步一个片段。J 相同的两组峰是邻居。
+5. **由偶合搭片段** Build fragments from couplings, 一步一个片段。J 相近只能提示可能偶合，还要看裂分、积分和 COSY。估算的 J 不能独立判断构型。
 6. **碳谱和 DEPT** ¹³C / DEPT: 数碳、看对称性、由位移认官能团。
-7. **HSQC**：给每个 H 配上 C。还没定位置时先用字母 a、b、c 暂称，结构清楚后再编号。没有交叉峰的碳是季碳。
-8. **COSY**：按"对角峰 → 交叉峰 → 对角峰"一个峰一个峰地走，把链写成 H-4 → H-3 → H-2。对角线两侧信息相同。没有后续交叉峰说明链到头了。
+7. **HSQC**：给每个 H 配上 C。还没定位置时先用字母 a、b、c 暂称，结构清楚后再编号。缺少交叉峰时先看灵敏度、重叠和采集范围，再结合 DEPT 判断碳上是否带氢。
+8. **COSY**：按"对角峰 → 交叉峰 → 对角峰"一个峰一个峰地走，把链写成 H-4 → H-3 → H-2。对角线两侧信息相同。看不到后续峰时，先考虑弱偶合、重叠和检测限，再判断链是否终止。
 9. **HMBC**：一次只用一个关键相关，跨过季碳和杂原子把片段接起来，其余的峰留到最后做交叉检查。
-10. **立体化学** Stereochemistry: 由 J 值（E/Z，直立/平伏约 10 Hz）或 NOE。
+10. **立体化学** Stereochemistry: 说明哪个实测 J 或 NOE 支持判断。区分样品标签给出的构型与谱图能独立支持的构型。
 11. **有歧义就比较候选结构** Compare candidates when ambiguous: 列出 a)、b)、c)，用位移增量估算或"应该出现却没出现的峰"逐个排除，最后写"只剩下……"。增量法只给参考值，要说明。
 12. **收尾核对** Final check: 原子数、不饱和度、每个峰都归属，写出化合物名称。数据确实定不了的地方要直说，并建议能解决它的实验（例如选择性 1D TOCSY）。
 
@@ -61,7 +61,7 @@ Every step has the same four beats, matching four fields of the player.
 - **没看到的峰也是证据** Predicted absences count: 先预言"这个峰在 COSY 里应当看不到"，再去确认。但只在预期峰本应很强时才可靠。
 - **陷阱要点名** Name the traps: 非对映异位的 CH₂、假五重峰和假六重峰（两个 J 恰好接近）、屋顶效应和高级谱、¹⁹F 或 ³¹P 带来的额外裂分、偶然重叠（重叠不一定就是高级谱）。
 - **拥挤区域就放大** Zoom into crowded regions，不要让读者在全谱里找。
-- **数字的写法** Numbers: ¹H 的 δ 写两位小数（低场仪器一位），¹³C 一位或两位，J 用 Hz 写一位小数，统一用小数点。拿不准的写"t?"，不要装作确定。
+- **数字的写法** Numbers: ¹H 的 δ 写两位小数（低场仪器一位），¹³C 一位或两位，J 用 Hz 写一位小数，统一用小数点。相邻值会舍入到同一个数时，保留能区分两者的原始精度。拿不准的写"t?"，不要装作确定。
 - **表格跟着推理长** A running table: 列顺序为 δ、裂分和 J、积分、归属，行按 δ 从大到小，归属一栏随着步骤逐行填上。
 - **交叉峰的叫法** Cross-peak names: COSY 写 H3/H4，HSQC 和 HMBC 写 H3/C1。
 - **让读者先想** Make the reader predict: 关键一步先用 `ask` 抛出问题，再点一下才给答案。
