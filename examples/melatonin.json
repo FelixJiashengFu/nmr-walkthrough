@@ -20,10 +20,74 @@
  "sources": [
   {
    "label": "University of Utah, Dept. of Chemistry: melatonin NMR report, S. Clair and P. F. Flynn (500 MHz; 1H, 13C, DEPT, gCOSY, gHMQC, gHMBC)",
-   "url": "https://www.chemistry.utah.edu/wp-content/uploads/sites/15/2024/11/melatonin.pdf",
+   "url": "https://www.chemistry.utah.edu/nmr_assignment_of_melatonin/",
    "covers": {
-    "zh": "实测：8 个 ^{1}H 位移（7.217、7.059、7.034、6.755、3.821、3.449、2.900、1.918）和文字描述的峰形（单峰、双峰、双二重峰、三重峰）；13 个 ^{13}C 位移（173.290、154.969、133.407、129.118、124.158、113.082、112.909、112.600、101.257、56.312、41.519、26.268、22.645）；gCOSY：H7/H6 相关，H4/H6 弱相关；gHMQC 表：C6/H6、C7/H7、C2/H2、C4/H4；gHMBC 表：C13 与 H12、H14，H11 与 C3、C2、C9，C5 与 H10、H7、H4；C8 由排除法定出。原子编号沿用该报告（8 = 吲哚的 C7a，9 = C3a）。该报告没有写溶剂，没有 J 值，也没有列出两个 N–H。",
-    "en": "Measured: eight ^{1}H shifts (7.217, 7.059, 7.034, 6.755, 3.821, 3.449, 2.900, 1.918) with the multiplet shapes described in words (singlet, doublet, doublet of doublets, triplet); 13 ^{13}C shifts (173.290, 154.969, 133.407, 129.118, 124.158, 113.082, 112.909, 112.600, 101.257, 56.312, 41.519, 26.268, 22.645); gCOSY: H7/H6, and a weak H4/H6; gHMQC table: C6/H6, C7/H7, C2/H2, C4/H4; gHMBC table: C13 with H12 and H14, H11 with C3, C2 and C9, C5 with H10, H7 and H4; C8 assigned by elimination. Atom numbering follows the report (8 = indole C7a, 9 = C3a). The report states no solvent, no J values, and lists neither N–H."
+    "zh": "实测：8 个 ^{1}H 位移（7.217、7.059、7.034、6.755、3.821、3.449、2.900、1.918）和文字描述的峰形（单峰、双峰、双二重峰、三重峰）；13 个 ^{13}C 位移（173.290、154.969、133.407、129.118、124.158、113.082、112.909、112.600、101.257、56.312、41.519、26.268、22.645）；gCOSY：H7/H6 相关，H4/H6 弱相关；gHMQC 表：C6/H6、C7/H7、C2/H2、C4/H4；gHMBC 表：C13 与 H12、H14，H11 与 C3、C2、C9，C5 与 H10、H7、H4；C8 由排除法定出。原子编号沿用该报告（8 = 吲哚的 C7a，9 = C3a）。该报告没有写溶剂，没有 J 值，也没有列出两个 N–H。 二维坐标按图 3、6–8 的相关归属与一维位移表配对。",
+    "en": "Measured: eight ^{1}H shifts (7.217, 7.059, 7.034, 6.755, 3.821, 3.449, 2.900, 1.918) with the multiplet shapes described in words (singlet, doublet, doublet of doublets, triplet); 13 ^{13}C shifts (173.290, 154.969, 133.407, 129.118, 124.158, 113.082, 112.909, 112.600, 101.257, 56.312, 41.519, 26.268, 22.645); gCOSY: H7/H6, and a weak H4/H6; gHMQC table: C6/H6, C7/H7, C2/H2, C4/H4; gHMBC table: C13 with H12 and H14, H11 with C3, C2 and C9, C5 with H10, H7 and H4; C8 assigned by elimination. Atom numbering follows the report (8 = indole C7a, 9 = C3a). The report states no solvent, no J values, and lists neither N–H. Pairs combine the assignments in Figs. 3 and 6–8 with the 1D shift tables."
+   },
+   "correlations": {
+    "HMQC": [
+     [
+      6.755,
+      112.6
+     ],
+     [
+      7.217,
+      112.909
+     ],
+     [
+      7.034,
+      124.158
+     ],
+     [
+      7.059,
+      101.257
+     ]
+    ],
+    "COSY": [
+     [
+      7.217,
+      6.755
+     ],
+     [
+      7.059,
+      6.755
+     ]
+    ],
+    "HMBC": [
+     [
+      3.449,
+      173.29
+     ],
+     [
+      1.918,
+      173.29
+     ],
+     [
+      2.9,
+      113.082
+     ],
+     [
+      2.9,
+      124.158
+     ],
+     [
+      2.9,
+      129.118
+     ],
+     [
+      3.821,
+      154.969
+     ],
+     [
+      7.217,
+      154.969
+     ],
+     [
+      7.059,
+      154.969
+     ]
+    ]
    }
   }
  ],
@@ -468,7 +532,7 @@
   {
    "id": "hmqc",
    "kind": "2d",
-   "type": "HSQC",
+   "type": "HMQC",
    "name": "gHMQC",
    "x": {
     "nucleus": "1H",

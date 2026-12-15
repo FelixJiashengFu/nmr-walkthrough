@@ -3,7 +3,7 @@
   "zh": "由 1D 与 2D NMR 推出 C_{6}H_{10}O_{2} 的结构",
   "en": "Solving C_{6}H_{10}O_{2} from 1D and 2D NMR"
  },
- "shortTitle": "Ethyl crotonate NMR walkthrough",
+ "shortTitle": "C6H10O2 NMR walkthrough",
  "formula": "C6H10O2",
  "prompt": {
   "zh": "CDCl_{3} 中测得 ^{1}H、^{13}C、HSQC、COSY、HMBC。推出结构并归属每一个峰。",
@@ -415,8 +415,8 @@
     "DBE = (2×6 + 2 − 10) / 2 = 2"
    ],
    "so": {
-    "zh": "两个不饱和度：后面必须找到两个双键，或一个环加一个双键。",
-    "en": "Two degrees of unsaturation: we must find two double bonds, or one ring plus one double bond."
+    "zh": "两个不饱和度可以来自两个双键、环和双键、两个环或一根三键。先用谱图区分。",
+    "en": "Two degrees of unsaturation allow two double bonds, a ring and a double bond, two rings or a triple bond. Use the spectra to distinguish them."
    }
   },
   {
@@ -437,8 +437,8 @@
     "en": "The proton spectrum separates into 5 signal groups. From low to high field the integrals are 1 : 1 : 2 : 3 : 3."
    },
    "so": {
-    "zh": "加起来正好 10 个 H，和分子式一致，没有多余的杂质峰需要排除。",
-    "en": "That adds up to 10 H, matching the formula, so no signal has to be set aside as an impurity."
+    "zh": "五组样品峰合计 10H。报告另列 δ 7.273 的残余溶剂峰和 0 ppm 的 TMS，本页未画。",
+    "en": "The five sample signals account for 10H. This view omits residual solvent at δ 7.273 and TMS at 0 ppm, both listed in the report."
    }
   },
   {
@@ -456,12 +456,12 @@
     "hE"
    ],
    "ask": {
-    "zh": "一个 2H 四重峰加一个 3H 三重峰，J 相同。这是什么片段？",
-    "en": "A 2H quartet and a 3H triplet share the same J. Which fragment is this?"
+    "zh": "一个 2H 四重峰和一个 3H 三重峰，优先考虑什么片段？",
+    "en": "What fragment fits a 2H quartet and a 3H triplet?"
    },
    "text": {
-    "zh": "δ 4.18（q，2H）和 δ 1.28（t，3H）裂分间距相同（J ≈ 7.1 Hz，文献典型值；所引报告只描述了峰形）。从这里开始，是因为积分、裂分和位移三样都毫不含糊。",
-    "en": "δ 4.18 (q, 2H) and δ 1.28 (t, 3H) share the same splitting (J ≈ 7.1 Hz, a typical literature value; the cited report describes only the shapes). We start here because integral, multiplicity and shift are all unambiguous."
+    "zh": "δ 4.18 是 2H 四重峰，δ 1.28 是 3H 三重峰。绘图采用 J ≈ 7.1 Hz，海报只报告峰形。",
+    "en": "There is a 2H quartet at δ 4.18 and a 3H triplet at δ 1.28. The plot uses J ≈ 7.1 Hz to illustrate the reported patterns."
    },
    "rule": {
     "zh": "n + 1 规律：CH_{2} 被 3 个邻位 H 裂成四重峰，CH_{3} 被 2 个邻位 H 裂成三重峰。烷基 CH_{2} 出现在 4.2 ppm 说明它直接连 O。",
@@ -502,12 +502,12 @@
     "hB"
    ],
    "text": {
-    "zh": "δ 6.98 和 δ 5.84 各 1H，都落在烯氢区，而且两者共有一个 ≈ 15.5 Hz 的大偶合。",
-    "en": "δ 6.98 and δ 5.84 are 1H each, both in the alkene region, and they share one large coupling of ≈ 15.5 Hz."
+    "zh": "δ 6.98 和 5.84 各占 1H，均在烯氢区，两个信号都可见裂分。",
+    "en": "Each of the split signals at δ 6.98 and 5.84 accounts for one proton in the alkene region."
    },
    "so": {
-    "zh": "它们互为邻位：片段 –CH=CH–，用掉第一个不饱和度。",
-    "en": "They are neighbours: a –CH=CH– unit, which uses the first degree of unsaturation."
+    "zh": "先提出 –CH=CH– 片段，稍后用 COSY 检查两个 H 是否偶合。",
+    "en": "Propose a –CH=CH– fragment. Check later with COSY whether the two protons couple."
    },
    "reveal": {
     "atoms": [
@@ -522,8 +522,8 @@
   },
   {
    "title": {
-    "zh": "用 J 值定双键构型",
-    "en": "Read the alkene geometry from J"
+    "zh": "估计的 J 能定构型吗？",
+    "en": "Can an estimated J establish geometry?"
    },
    "spectrum": "h1",
    "zoom": [
@@ -534,24 +534,24 @@
     "hA"
    ],
    "ask": {
-    "zh": "≈ 15.5 Hz 的邻位偶合，是 E 还是 Z？",
-    "en": "A vicinal coupling of ≈ 15.5 Hz: E or Z?"
+    "zh": "若图中的 J ≈ 15.5 Hz 只是绘图参数，能用它确定 E 或 Z 吗？",
+    "en": "If J ≈ 15.5 Hz is a drawing parameter, can it decide E or Z?"
    },
    "text": {
-    "zh": "把 δ 6.98 放大：它是 dq，先被 ≈ 15.5 Hz 裂成两半，每一半再被 ≈ 6.9 Hz 裂成四重峰。",
-    "en": "Zoom into δ 6.98: a dq, split in two by ≈ 15.5 Hz, and each half split into a quartet by ≈ 6.9 Hz."
+    "zh": "报告给出了 δ 6.98 的复杂裂分形状，没有列出烯氢之间的实测 J。",
+    "en": "The report describes complex splitting at δ 6.98 but gives no measured coupling constant between the alkene protons."
    },
    "rule": {
     "zh": "参考值：^{3}J_{E} ≈ 15 Hz，^{3}J_{Z} ≈ 10 Hz。",
     "en": "Reference values: ^{3}J_{E} ≈ 15 Hz, ^{3}J_{Z} ≈ 10 Hz."
    },
    "so": {
-    "zh": "≈ 15.5 Hz 指向 E 构型。那个 ≈ 6.9 Hz 的四重峰说明这个 CH 旁边还有一个 CH_{3}。",
-    "en": "≈ 15.5 Hz points to the E isomer. The ≈ 6.9 Hz quartet says this CH also has a CH_{3} next to it."
+    "zh": "若量得这样大的 J，会支持 E 构型。仅凭本图不能独立定构型。",
+    "en": "A measured coupling this large would favour E. This drawing alone leaves the geometry open."
    },
    "check": {
-    "zh": "15.5、6.9、1.7 Hz 是反式巴豆酸酯的文献典型值。所引的实测报告只描述了裂分形状（\"一大一小的偶合\"），没有给出数值，所以表里写成 J ≈。",
-    "en": "15.5, 6.9 and 1.7 Hz are typical literature values for trans-crotonates. The cited measured report only describes the shapes (one large and one small coupling) and gives no numbers, so the table shows J ≈."
+    "zh": "图中 J ≈ 15.5、6.9 和 1.7 Hz 均为示意值。原报告明确标注样品是反式。",
+    "en": "J ≈ 15.5, 6.9 and 1.7 Hz are illustrative. The report identifies its sample as trans."
    }
   },
   {
@@ -568,8 +568,8 @@
     "hD"
    ],
    "text": {
-    "zh": "δ 1.88（3H）是 dd：≈ 6.9 Hz 对上了刚才 δ 6.98 的四重峰，另一个 ≈ 1.7 Hz 很小。",
-    "en": "δ 1.88 (3H) is a dd: ≈ 6.9 Hz matches the quartet seen at δ 6.98, and the second coupling is only ≈ 1.7 Hz."
+    "zh": "δ 1.88（3H）是双二重峰，报告描述了一个较大和一个较小的偶合。",
+    "en": "The 3H signal at δ 1.88 is a doublet of doublets. The report describes one larger and one smaller coupling."
    },
    "rule": {
     "zh": "1–2 Hz 的小偶合是典型的烯丙位 ^{4}J，隔着双键传到另一个烯氢。",
@@ -650,8 +650,8 @@
     "en": "Each HSQC cross peak is one directly bonded H–C pair. Read down from each proton to its carbon."
    },
    "so": {
-    "zh": "五个带氢的碳全部归属。δ 166.6 没有任何交叉峰，确认它是不带 H 的季碳。",
-    "en": "All five protonated carbons are assigned. δ 166.6 has no cross peak at all, confirming a carbon without H."
+    "zh": "δ 166.6 缺少直接 H–C 相关，与酯羰基归属相符。",
+    "en": "The absence of a direct H–C correlation at δ 166.6 fits an ester carbonyl."
    },
    "assign": {
     "cB": "C-3",
@@ -659,6 +659,10 @@
     "cD": "C-1'",
     "cE": "C-4",
     "cF": "C-2'"
+   },
+   "check": {
+    "zh": "图中的坐标沿用 500 MHz 报告的位移。带 * 的 C-3 坐标含有估计值。",
+    "en": "The map uses shifts from the 500 MHz report. The C-3 coordinate marked * includes an estimate."
    }
   },
   {
@@ -716,8 +720,8 @@
     "en": "The ethyl CH_{2} at 4.18 correlates only with 1.28. There is no cross peak to the olefinic protons or to the other methyl."
    },
    "so": {
-    "zh": "两个自旋体系互相孤立，中间隔着没有 H 的原子。要把它们接起来，必须用 HMBC。",
-    "en": "The two spin systems are isolated, separated by atoms that carry no H. Joining them needs HMBC."
+    "zh": "暂时保留两个自旋体系。接下来用 HMBC 寻找跨过非质子化原子的连接。",
+    "en": "Keep the two spin systems separate for now. Use HMBC to look for a link across nonprotonated atoms."
    },
    "check": {
     "zh": "没看到的峰也是证据，但只有在预期峰应当很强时才可靠。",
@@ -788,8 +792,8 @@
   },
   {
    "title": {
-    "zh": "HMBC：烯基接在哪",
-    "en": "HMBC: where the alkene attaches"
+    "zh": "预测烯基到羰基的 HMBC 相关",
+    "en": "Predict HMBC contacts to the carbonyl"
    },
    "spectrum": "hmbc",
    "zoom": {
@@ -807,16 +811,16 @@
     "m5"
    ],
    "text": {
-    "zh": "H-2（5.84）和 H-3（6.98）也都与 δ 166.6 相关。",
-    "en": "H-2 (5.84) and H-3 (6.98) both correlate to δ 166.6 as well."
+    "zh": "图中 5.84/166.6 和 6.98/166.6 都带 *。这是待检验的预期。",
+    "en": "The 5.84/166.6 and 6.98/166.6 pairs both carry *. They are predictions to test."
    },
    "rule": {
     "zh": "H-2 到 C-1 是两根键，H-3 到 C-1 是三根键，都在 HMBC 的范围内。",
     "en": "H-2 to C-1 is two bonds and H-3 to C-1 is three bonds. Both are within HMBC range."
    },
    "so": {
-    "zh": "C-2 直接连羰基。两个片段在 C-1 汇合，骨架完成。",
-    "en": "C-2 is bonded to the carbonyl. Both fragments meet at C-1 and the skeleton is complete."
+    "zh": "把剩余的烯基接到酯羰基上可以补全价键。图中的预测峰用于检查这个候选。",
+    "en": "Attaching the remaining alkenyl group to the ester carbonyl completes the valences. Use the predicted contacts to test this candidate."
    },
    "check": {
     "zh": "注意：这两个交叉峰是按结构预期画的（灰色虚线圈，标 *），所引来源的正文没有逐个列出它们。位移的解释是：与 C=O 共轭使 β 位的 H-3 去屏蔽到 6.98，α 位的 H-2 留在 5.84。",
@@ -893,22 +897,26 @@
    "peaks": [],
    "final": true,
    "text": {
-    "zh": "回头核对：C_{6}H_{10}O_{2} 的原子都用上了，两个不饱和度是 C=C 和 C=O，5 个氢信号和 6 个碳信号全部归属，J ≈ 15.5 Hz 给出 E 构型。",
-    "en": "Check back: every atom of C_{6}H_{10}O_{2} is used, the two degrees of unsaturation are C=C and C=O, all 5 proton and 6 carbon signals are assigned, and J ≈ 15.5 Hz gives the E geometry."
+    "zh": "C=C 和 C=O 正好用去两个不饱和度。五组氢信号与六个碳的位置均有归属，其中一个碳位移为估计值。",
+    "en": "C=C and C=O account for both degrees of unsaturation. The five proton signals and six carbon sites have assignments, with one estimated carbon shift."
    },
    "so": {
-    "zh": "结构确定：(E)-丁-2-烯酸乙酯。",
-    "en": "The structure is settled: ethyl (E)-but-2-enoate."
+    "zh": "骨架符合丁-2-烯酸乙酯。样品的 E 构型来自原报告的标注。",
+    "en": "The connectivity fits ethyl but-2-enoate. The E designation comes from the sample identity in the report."
+   },
+   "check": {
+    "zh": "独立判断构型需要从实测谱线读取烯氢之间的偶合常数。",
+    "en": "To test the geometry independently, measure the coupling between the two alkene protons from resolved lines."
    }
   }
  ],
  "sources": [
   {
-   "label": "University of Utah, Dept. of Chemistry: ethyl trans-crotonate NMR report (500 MHz)",
-   "url": "https://www.chemistry.utah.edu/wp-content/uploads/sites/15/2024/11/ethyltranscrotonate.pdf",
+   "label": "M. K. Stinson & P. F. Flynn · University of Utah · Ethyl trans-crotonate (500 MHz)",
+   "url": "https://www.chemistry.utah.edu/nmr_assignment_of_ethyltranscrotonate/",
    "covers": {
-    "zh": "实测：全部 5 个 ^{1}H 位移（6.978、5.841、4.180、1.877、1.282）和 5 个 ^{13}C 位移（166.58、122.79、60.08、17.92、14.26），裂分形状，以及 COSY 的 4 个相关（含 H-4/H-2 的弱峰）。该报告没有给出 J 的数值；它的碳谱表把 C-3 误印为 77.017（溶剂峰的位置），所以 C-3 的 144.5 不是出自这份实测。",
-    "en": "Measured: all five ^{1}H shifts (6.978, 5.841, 4.180, 1.877, 1.282) and five ^{13}C shifts (166.58, 122.79, 60.08, 17.92, 14.26), the multiplet shapes, and the four COSY correlations (including the weak H-4/H-2 peak). The report gives no J values in Hz, and its carbon table misprints C-3 as 77.017 (the solvent position), so 144.5 for C-3 is not from this measurement."
+    "zh": "图 2 的 ^{1}H 位移为 6.978、5.841、4.1795、1.8765、1.282。碳谱表给出 166.577、122.794、60.075、17.923、14.26。海报表中 77.017 与溶剂区重合，且与图 5 不符，未用作烯碳位移。海报记录了 COSY 和裂分形状，未列 J 数值。本页从羰基起编号，海报图 1 由甲基起编号。",
+    "en": "Fig. 2 gives ^{1}H shifts of 6.978, 5.841, 4.1795, 1.8765 and 1.282. The carbon table gives 166.577, 122.794, 60.075, 17.923 and 14.26. Its entry at 77.017 overlaps the solvent region and conflicts with Fig. 5. We exclude it as an alkene shift. The poster reports COSY and splitting patterns but no numeric J values. We number from the carbonyl, whereas Fig. 1 starts at the methyl end."
    }
   },
   {

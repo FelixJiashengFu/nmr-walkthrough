@@ -1,165 +1,105 @@
-# nmr-walkthrough
+# NMR Walkthrough · 核磁共振分步解谱
 
-**点一下，动一步的 NMR 解谱讲解。** 一个 MCP 服务器加一个 Skill，让你的编程助手把核磁解谱题做成可以点击推进的双语网页：每点一下，谱图放大并高亮一个信号，结构多长出一块，旁边给出"观察、依据、结论、核对"四句讲解。
+从分子式出发，跟着谱图一步步判断结构。每一步高亮相关信号，更新结构和归属表。点击归属表中的编号，可以查看引用的原始记录与核对范围。
 
-**Click-to-advance NMR walkthroughs.** An MCP server plus a skill that make your coding agent explain an NMR structure problem as a bilingual web page: each click zooms into one signal, grows the structure by one piece and shows four short beats (Observe, Rule, So, Check).
+Build a bilingual NMR lesson from a peak list, a proposed structure and a sequence of reasoning steps. The CLI and MCP server generate **one offline HTML file**. The author supplies the assignments.
 
-## 目录 / Contents
+[快速上手](#quick-start) · [示例](#examples) · [数据核对](#evidence) · [安装](#install) · [JSON 格式](SCHEMA.md) · [讲解方法](STYLE-GUIDE.md) · [测试](#tests)
 
-1. [三个部件怎么配合](#三个部件怎么配合--how-the-parts-fit) / How the parts fit
-2. [完整流程](#完整流程--the-whole-process) / The whole process
-3. [真实性：三道关](#真实性三道关--real-data-three-gates) / Real data: three gates
-4. [长什么样](#长什么样--what-it-looks-like) / What it looks like
-5. [示例](#示例--examples) / Examples
-6. [安装](#安装--install) / Install
-7. [使用](#使用--use) / Use
-8. [文件](#文件--files) / Files
+![香草醛的 HMBC 讲解。高亮的三个交叉峰对应右侧结构上的羟基与邻碳。](docs/media/step-hmbc-oh.png)
 
-## 三个部件怎么配合 / How the parts fit
+<a id="quick-start"></a>
+## 快速上手 / Quick start
 
-```
- 你的谱图 / 峰表            Skill（讲解方法）           MCP 服务器 / 命令行            一个 HTML 页面
- 或有出处的实测数据   ──▶   助手写出 JSON 描述   ──▶   validate → audit → build   ──▶  点一下动一步
- your spectra or a          the agent writes a          checks, traces every          click-to-advance
- cited measured source      JSON spec                   value, renders                bilingual page
-```
-
-| 部件 Part | 文件 File | 负责什么 Job |
-|---|---|---|
-| Skill | `skills/nmr-step-walkthrough/SKILL.md` | 教助手怎么讲：一步一个推理动作、推理顺序、真实性底线。How to teach: one move per click, the order of reasoning, the real-data rule. |
-| 数据格式 Spec | `SCHEMA.md` | JSON 描述里每个字段的含义。What every field of the spec means. |
-| 峰表导入 Import | `lib/peaks.mjs` | 把文本峰表读成谱图数据，原文原样存为来源。Reads a text peak list; the text itself becomes the source. |
-| 校验与核对 Validator | `lib/build.mjs` | 结构、**逐值溯源**、**化学自洽**、教学质量。Structure, **per-value provenance**, **chemical consistency**, teaching quality. |
-| 播放器 Player | `lib/player.html` | 谱图、结构、四句讲解、归属表、来源角标。Spectra, structure, four beats, table, source marks. |
-| 服务器 Server | `server.mjs` | MCP（stdio / HTTP）和命令行 `--parse`、`--audit`、`--build`。MCP over stdio or HTTP, plus the CLI. |
-
-## 完整流程 / The whole process
-
-从拿到数据到交出页面，一共五步。每一步做什么、由谁把关：
-
-| 步骤 Step | 做什么 What happens | 把关 Checked by |
-|---|---|---|
-| **1. 拿到数据** Get the data | 文本峰表 → `parse_nmr_peak_list` 直接读进来，原文原样成为来源，不手抄数字；谱图图片 → 读数，逐个写进来源的 `covers`；只给化合物名 → 找有出处的实测数据，找不到就停下来问你。Text → parsed, image → values quoted, name only → a cited measured source or a question back to you. | 解析器把读不懂的部分列在 `unparsed` 里，不猜。Anything unread is listed, never guessed. |
-| **2. 记录来源** Record the source | 每个来源的 `covers` 写出它给的数；推算出来的数（比如由谱线位置算 J）连算式和误差一起写；只给范围的写成 `span`。Quote the numbers; derived values with their arithmetic; ranges stay ranges. | 第二关逐值核对。Gate 2. |
-| **3. 写讲解** Write the steps | 一步一个推理动作，观察、依据、结论、核对四拍；推理顺序见 `STYLE-GUIDE.md`。One move per click, four beats. | 教学检查：每步有结论、每个峰都归属、最后一步给答案。Teaching checks. |
-| **4. 校验并生成** Validate and build | `validate` 四层检查：结构、溯源、化学自洽、教学；`build` 只在没有错误时生成。Four layers; build refuses on any error. | 第二关、第三关。Gates 2 and 3. |
-| **5. 交付** Hand over | 发布成 Artifact 或给出文件路径，并附上生成时给出的一句说明：数据来自哪里、多少项是 ≈ 或 *。Publish, and say where the data came from. | `build` 返回的 `handover` 句子，按统计数字生成，不靠记忆。Generated from the counts. |
-
-## 真实性：三道关 / Real data: three gates
-
-这是本项目的底线：**页面上每一个位移、J 值和相关峰，都必须能追溯到一份真实测得的数据**——你自己的谱图或峰表，或者注明出处的实测来源。凭记忆写出来的"差不多的数"不算数据。
-
-The ground rule: **every shift, J value and cross peak on the page must trace back to measured data**, your own spectra or peak list or a cited measured source. A plausible number recalled from memory is not data. Three gates enforce it.
-
-**第一关：Skill 规定怎么找数据 / Gate 1: the skill says how to get data.** 先找来源再动笔；在 `sources[].covers` 里**原样写出**来源给的数；来源不给的值打上标记；来源里没有的谱不画；来源有错就写明，不悄悄改。找不到数据就停下来问你。
-
-**第二关：校验器逐值核对 / Gate 2: the validator checks every value.** `validate` 和 `build` 会把每个数和来源对一遍：
-
-| 检查 Check | 结果 Result |
-|---|---|
-| 没有 `sources` | 错误，拒绝生成（除非你明确接受 `unverified: true`，页面会挂红色"数据未核对"） |
-| 来源没有 `covers` | 错误 |
-| 某张 2D 谱（COSY、HSQC、NOESY……）没有任何来源提到这个实验，却画了实测峰 | 错误：不画来源里没有的谱 |
-| 某个位移或 J 显示为实测，但没有任何来源的 `covers` 里有这个数 | 警告：在 `covers` 里写出它、用 `src` 指明来源，或者标 `est` / `Jest` |
-| 同一张谱里两个峰用了同一个数 | 警告：很可能其中一个不是实测 |
-| 讲解文字把标了 ≈ 的值说成实测（同一句里没有 ≈、约、典型值之类的字样） | 警告：正文和表格必须一致 |
-| 谱图的 `mhz` 和来源写的场强对不上（¹³C 按 ¹H 频率 × 0.2515 换算也算对上） | 警告：峰形按这个频率画，必须用实测的 |
-
-"对得上"按精度算：来源写 6.978，页面写 6.98，算对上；页面写 6.99 就对不上。数字要独立成词，`C6` 里的 6 不算 J = 6 Hz。`npm test` 里有一个突变测试：把示例里每个实测位移改一点点，校验器能抓到 98% 左右；漏掉的是改动后恰好等于来源里另一个真实数字的情况。
-
-数对了，拼起来也可能错。所以校验器还会把各部分互相对一遍：
-
-| 化学自洽检查 Consistency check | 结果 Result |
-|---|---|
-| 画出来的结构和分子式对不上（按标签和价键数 C、H、N、O……） | 警告：答案和分子式矛盾 |
-| 某个原子的 H 数加键级不符合它的价态（比如 CH 上画了两个双键） | 警告：检查键级 |
-| ¹H 积分加起来超过分子式的 H 数 | 警告 |
-| ¹³C 信号数（溶剂峰除外）超过分子式的 C 数 | 警告 |
-| 2D 交叉峰落在任何 1D 峰之外（¹H ±0.03，¹³C ±0.6 ppm） | 警告：2D 峰必须落在 1D 信号上 |
-
-用同样的突变法试过：把示例里每根键的键级改掉、删掉任意一个原子，100% 被抓到（70/70、70/70）；把 2D 峰挪 0.31 ppm，84/91 被抓到，漏掉的是挪到了另一个真实的峰上。
-
-The same mutation approach on the consistency checks: every flipped bond order and every deleted atom in the examples is caught (70/70 each); 84 of 91 cross peaks moved by 0.31 ppm are caught, the rest landing on another real peak.
-
-**这道关是必要条件，不是充分条件。** 它证明"这个数在来源里出现过"，不能证明归属一定对。归属对不对，靠讲解本身的推理和你的核对。
-
-Matching respects precision (a source's 6.978 matches the page's 6.98, not 6.99) and whole numbers only (the 6 in `C6` is not a J of 6 Hz). A mutation test in `npm test` nudges every measured shift in the examples; the validator flags about 98% of them, missing only nudges that land exactly on another real number in the source. **This gate is necessary, not sufficient**: it proves a number appears in the source, not that the assignment is right.
-
-**第三关：页面上看得见 / Gate 3: the page shows it.**
-
-| 页面上的标记 Mark | 意思 Meaning |
-|---|---|
-| 右上角绿色徽章 `✓ 实测数据 · N 个来源` | 点开直接跳到归属表和来源 / opens the table and sources |
-| 红色徽章 `⚠ 数据未核对` | 没有来源，按 `unverified` 生成 / built without sources |
-| 数字右上角的小号 `¹` `²` | 这个数是在第几个来源里找到的 / which numbered source the value was found in |
-| `≈` | 文献典型值，不是所引谱图的读数 / typical literature value |
-| `7.46–6.83` 和一个没有细节的宽峰 | 来源只报告了范围，照原样写，不编中点 / the source gives only a range; no midpoint is invented |
-| 2D 图里灰色虚线圈和 `*` | 按结构预期的峰，来源没有列出 / expected from the structure, not listed |
-| 归属表底部的"逐值核对" | 多少项有出处、多少项 ≈、多少项 * / counts of sourced, ≈ and * values |
-
-谱线形状是程序按峰表画的示意图（洛伦兹线形加一级裂分）：位移是真的，峰形不是原始谱图，页面上也这么写。
-
-Line shapes are schematic, computed from the peak list (Lorentzian lines, first-order splitting): the shifts are real, the shapes are not the raw spectra, and the page says so.
-
-想看一份描述的完整溯源清单 / To list every value and its source:
-
-```bash
-node server.mjs --audit examples/pulegone.json
-```
-
-## 长什么样 / What it looks like
-
-走一遍：从提问到答案，每一步都是一次点击。图都是缩略图，点开看大图。/ A walk from question to answer, one click per step. Images are thumbnails; click to enlarge.
-
-**1. 关键步骤先提问 / Key steps ask first** — 先给问题，自己想一想再点开答案。/ the question comes first, you predict before the next click reveals the rest.
-
-<img src="docs/media/ask-first.png" width="360" alt="先提问 / ask first">
-
-**2. 放大拥挤区域，四句讲解 / Zoom in, four beats** — 谱图放大到当前信号，旁边是观察、依据、结论、核对四句。/ the spectrum zooms to one signal with the Observe / Rule / So / Check card beside it.
-
-<img src="docs/media/step-1h-aromatic.png" width="360" alt="1H 放大 / 1H zoom">
-
-**3. 2D 谱带投影 / 2D maps with projections** — COSY、HSQC/HMQC、HMBC 带 1D 投影，高亮当前相关峰。/ 2D maps carry 1D projections and highlight the active cross peak.
-
-<img src="docs/media/step-hmqc.png" width="360" alt="HMQC">
-
-**4. 结构一块块长出来 / The structure grows** — 没推出来的原子和键不画，箭头标出相关。/ nothing is drawn before it is deduced; arrows mark the correlation.
-
-<img src="docs/media/step-hmbc-oh.png" width="360" alt="HMBC">
-
-**5. 最后核对并给出答案 / Final check and answer** — 数原子、对 DBE、每个峰都归属，再给化合物名。/ count atoms, check DBE, every peak assigned, then name the compound.
-
-<img src="docs/media/final-answer.png" width="360" alt="答案 / final answer">
-
-**6. 每个数都标出处 / Every value carries its source** — 右上角徽章点开就是归属表；每个位移右上角的小号数字是来源编号，底部有逐值核对的统计，并逐项说明每个来源给了什么、没给什么。/ the badge opens the table; each shift carries the number of the source it was found in, and the footer counts sourced, ≈ and * values and says what each source does and does not provide.
-
-<img src="docs/media/sources.png" width="360" alt="来源 / sources">
-
-**7. 三种语言，深浅两色 / Three text modes, dark and light** — 中文、English、双语任选，朗读每次一种语言。/ 中文 / English / bilingual, read aloud one language at a time.
-
-<img src="docs/media/light-english.png" width="360" alt="English 浅色 / English light">
-
-功能 / Features
-
-- 一屏完成学习，按平板横屏设计，手机上自动改成上下排列。
-- 文字可选中文、English 或双语。朗读每次一种语言，用设备自带的系统语音。
-- 1D 谱（¹H、¹³C 等）和 2D 谱（COSY、HSQC/HMQC、HMBC、TOCSY、NOESY）。
-- 归属表随步骤逐行填上，另有全文讲稿。
-- 生成的是一个不依赖网络的 HTML 文件，可以直接打开，也可以发布成 Claude Artifact。
-
-## 安装 / Install
-
-需要 Node.js 18 或更高版本，没有其他依赖。先把仓库克隆到一个固定位置：
+安装 Node.js 18 或更新版本即可。先用仓库里的香草醛示例生成一个离线页面。
 
 ```bash
 git clone https://github.com/FelixJiashengFu/nmr-walkthrough.git
 cd nmr-walkthrough
-npm test   # 可选：自检
+node server.mjs --build examples/vanillin.json vanillin.html --standalone --strict
 ```
 
-然后按你用的工具运行 `node scripts/install.mjs <工具名>`。脚本会把 Skill 复制到该工具的用户级技能目录，并把 MCP 服务器写进它的配置文件（保留已有的其他服务器）。只能在界面里添加的工具，脚本会打印出要粘贴的内容。加 `--dry-run` 可以只看不改。
+在浏览器打开 **vanillin.html**。点击谱图或按 → 推进，遇到问题先猜再点“看答案”。按 ← 返回，按 Esc 关闭资料页。点击谱图上方的实验名可查看全谱。选择“归属表”查看每个峰的位移、J 值与来源。
 
-也可以不克隆：到 [Releases](https://github.com/FelixJiashengFu/nmr-walkthrough/releases) 下载 `nmr-walkthrough.mcpb`（Claude Desktop 双击安装）或 `nmr-step-walkthrough-skill.zip`（自带生成器的技能文件夹，适合只能上传技能的工具）。
+Open **vanillin.html** in a browser. Click the plot or use ← and → to navigate. Select a spectrum for its full range, **Table** for assignments or **Sources** for evidence. Esc returns to the lesson. Reading aloud uses the voices available on the device.
+
+<details>
+<summary>查看提问、局部放大、英文讲解和来源页 / More screenshots</summary>
+
+<img src="docs/media/ask-first.png" width="430" alt="先回答问题 / Predict first">
+<img src="docs/media/step-1h-aromatic.png" width="430" alt="放大芳香区 / Aromatic region">
+<img src="docs/media/step-hmqc.png" width="430" alt="HMQC 分开重叠峰 / Resolving overlap">
+<img src="docs/media/light-english.png" width="430" alt="English explanation">
+<img src="docs/media/sources.png" width="430" alt="逐项核对 / Evidence">
+<img src="docs/media/final-answer.png" width="430" alt="结构与最终归属 / Final structure">
+
+</details>
+
+<a id="examples"></a>
+## 示例 / Examples
+
+| 示例 Example | 难度 Level | 分子式 | 用到的谱 Spectra | 来源 Source | 看点 What it teaches |
+|---|---|---|---|---|---|
+| [ethyl-crotonate.json](examples/ethyl-crotonate.json) | 入门 | C₆H₁₀O₂ | ¹H ¹³C COSY HSQC HMBC | [Utah](https://www.chemistry.utah.edu/nmr_assignment_of_ethyltranscrotonate/) + [Magritek](https://magritek.com/wp-content/uploads/2020/06/Case-Study-Spinsolve-Ethylcrotonate.pdf) | 区分绘图 J 和实测 J，用 COSY 和 HMBC 拼出酯的骨架 |
+| [estragole.json](examples/estragole.json) | 入门 | C₁₀H₁₂O | ¹H ¹³C COSY HMQC | [Utah 800 MHz](https://www.chemistry.utah.edu/nmr_assignment_of_4allylanisole/) | 10 个碳只有 8 个峰 → 对二取代；烯丙基耦合网；来源没有 HMBC，最后一步说明少了它缺什么 |
+| [ibuprofen.json](examples/ibuprofen.json) | 中等 | C₁₃H₁₈O₂ | ¹H ¹³C COSY HSQC-ME HMBC | [Oxford Instruments 60 MHz](https://nmr.oxinst.com/assets/uploads/MagRes/App%20Notes/X-Pulse/App-Note-Structural-Elucidation-by-Benchtop-NMR-Spectroscopy-Ibuprofen.pdf) | 实测 J 搭出异丁基，对称性定对位，HSQC-ME 拆开偶然重叠 |
+| [vanillin.json](examples/vanillin.json) | 进阶 | C₈H₈O₃ | ¹H ¹³C HMQC HMBC | [Utah 500 MHz 海报](https://www.chemistry.utah.edu/nmr_assignment_of_vanillin/) | 溶剂峰混在芳香区，HMQC 拆重叠，HMBC 定三个取代基 |
+| [pulegone.json](examples/pulegone.json) | 中等 | C₁₀H₁₆O | ¹H ¹³C DEPT HSQC HMBC | [BMRB bmse000839](https://bmrb.io/metabolomics/mol_summary/show_data.php?id=bmse000839) | 积分只有 15 H，HSQC 找出藏起来的 H；J 由谱线位置换算，算式写在来源说明里 |
+| [melatonin.json](examples/melatonin.json) | 进阶 | C₁₃H₁₆N₂O₂ | ¹H ¹³C COSY HMQC HMBC | [Utah 500 MHz](https://www.chemistry.utah.edu/nmr_assignment_of_melatonin/) | N–H 交换少两个 H；HMBC 搭侧链，COSY + HMBC 定吲哚取代 |
+
+<a id="evidence"></a>
+## 数据能核对到哪一步？ / What the audit checks
+
+**谱线由峰表绘制，是示意图。** 每个来源的 `covers` 应抄录读数、单位、实验与必要的计算过程。程序离线检查这些记录。作者仍需核对原谱、积分、峰形、溶剂、连接方式与立体化学。
+
+The audit uses the text and coordinate pairs supplied in the JSON. It cannot authenticate a publication or decide whether an assignment is correct. Check the original spectra before drawing conclusions.
+
+| 清单 / CLI | 页面与核对范围 / Evidence |
+|---|---|
+| `num` | 位移或 J 与引文数字匹配，频率须带 MHz。Numeric match in the supplied record. |
+| `pair` | 同一实验的两个坐标在 `correlations` 中成对出现。A listed 2D pair matches. |
+| `map` | 只核对到实验，交叉峰需要逐个看原谱。Experiment-level evidence only. |
+| `src` | 作者用 `src` 指定了来源，未匹配到原数。Manual attribution only. |
+| `calc` | 由仪器频率换算的核频率。Inferred frequency. |
+| `≈` / `*` | 估计的位移或 J / 预期的二维峰。Estimated value / predicted cross peak. |
+| `??` | 未匹配，页面会提示，`--audit` 返回非零状态。Unmatched entry. |
+
+例如，[胡薄荷酮](examples/pulegone.json) 的 18 对坐标来自 BMRB 的 [NMR-STAR 峰表](https://bmrb.io/ftp/pub/bmrb/metabolomics/entry_directories/bmse000839/bmse000839.str)。[巴豆酸乙酯](examples/ethyl-crotonate.json) 的 J 值用于示意裂分，E 构型沿用原报告的样品标注。两个示例能支持的推断不同。
+
+```bash
+node server.mjs --audit examples/pulegone.json --strict
+node server.mjs --audit examples/ethyl-crotonate.json
+```
+
+`--strict` 会将所有警告作为错误处理。仅有实验名、手动指定来源、明确标记的估计值和预期峰会分别列出，仍需人工判断。详细规则见 [SCHEMA.md](SCHEMA.md)。
+
+Strict mode fails on all warnings. Entries marked `map`, `src`, `≈` or `*` remain visible for separate review even when strict mode passes.
+
+## 使用自己的峰表 / Use your own data
+
+1. 用 `node server.mjs --parse peaks.txt --label "我的峰表" > part.json` 导入文本。对照终端里的 `unparsed` 补查缺项。
+2. `part.json` 只含来源与谱图。参照 [vanillin.json](examples/vanillin.json) 补充结构、双语步骤和归属，保存为 `lesson.json`。
+3. 运行 `node server.mjs --audit lesson.json`。查清警告后，用 `node server.mjs --build lesson.json lesson.html --standalone --strict` 生成页面。
+
+The parser produces a partial spec. Review unread fragments, then add the teaching steps and molecular drawing before building. The [schema](SCHEMA.md) documents field names and the [teaching guide](STYLE-GUIDE.md) explains how to separate observations from inferences.
+
+### 用助手生成 / MCP tools
+
+> 用 nmr-step-walkthrough 讲这道题。请标明每个数据的出处，把无法确定的归属留作待核实项。下面是我的峰表……
+
+| 工具 / Tool | 用途 / Use |
+|---|---|
+| `nmr_walkthrough_guide` | 阅读方法、格式与完整示例 / Read the schema and worked example |
+| `parse_nmr_peak_list` | 导入原文，列出未解析部分 / Import text and inspect unread segments |
+| `validate_nmr_walkthrough` | 核对引用、价态、分子式、投影与步骤 / Inspect errors, warnings and the evidence ledger |
+| `build_nmr_walkthrough` | 生成 HTML 和双语交付说明 / Build the page and bilingual handover |
+
+<a id="install"></a>
+## 安装 / Install
+
+生成网页只需要 Node.js 18+。按上方步骤克隆仓库后，选择下面的平台并运行 `node scripts/install.mjs <工具名>`。脚本会把 Skill 复制到该工具的用户级技能目录，并把 MCP 服务器写进它的配置文件（保留已有的其他服务器）。只能在界面里添加的工具，脚本会打印出要粘贴的内容。加 `--dry-run` 可以只看不改。
+
+如需已经发布的版本，可到 [Releases](https://github.com/FelixJiashengFu/nmr-walkthrough/releases) 下载 `nmr-walkthrough.mcpb`（Claude Desktop 双击安装）或 `nmr-step-walkthrough-skill.zip`（自带生成器的技能文件夹）。发布包可能比 main 分支旧。
 
 ### 国内平台 / Chinese platforms
 
@@ -290,6 +230,10 @@ standalone-skill/nmr-step-walkthrough
 node server.mjs --http 8765
 ```
 
+HTTP 构建会直接返回 HTML，服务器不保存文件。请勿传入 `output_path`。指定非本机监听地址时，必须设置 `NMR_MCP_TOKEN`。浏览器跨域连接还需用 `NMR_MCP_ORIGIN` 指定允许的完整来源（协议、主机及端口）。
+
+HTTP builds return HTML in memory. Omit `output_path`. Set `NMR_MCP_TOKEN` before listening beyond loopback. For a browser client on a different origin, set `NMR_MCP_ORIGIN` to its exact origin.
+
 然后在同一页面点"新建 → 新建自定义连接器"，传输类型选 HTTP，服务器 URL 填 `http://127.0.0.1:8765/mcp`。如果豆包工作连不上本机地址，就需要把服务部署到公网 HTTPS 地址，并设置环境变量 `NMR_MCP_TOKEN`，在连接器的自定义 Headers 里填 `Authorization: Bearer <你的令牌>`。
 
 ### 适配情况说明 / Compatibility notes
@@ -301,55 +245,25 @@ node server.mjs --http 8765
 - 豆包工作的官方帮助中心是动态页面，写这份说明时读不到正文。上面的菜单名称和步骤取自第三方教程；它是否支持本机命令方式（stdio）的连接器、能否访问 `127.0.0.1`、上传的技能里的脚本在本机还是云端运行，都没有查到官方说法，所以把自带生成器的技能作为主要方式。
 - 这些工具里的实际加载效果还没有逐个实机测试。遇到问题请提 issue。
 
-## 使用 / Use
-
-装好后直接对助手说，例如：
-
-> 用 nmr-step-walkthrough 讲一下这道题。这是我的 ¹H、¹³C、HSQC、HMBC 峰表：……
-
-助手会先调用 `nmr_walkthrough_guide` 读讲解方法；你给的是文本峰表的话，用 `parse_nmr_peak_list` 直接读进来；然后写出 JSON 描述，用 `validate_nmr_walkthrough` 校验，再用 `build_nmr_walkthrough` 生成网页，交付时附上数据来源说明。**请把你自己的谱图或峰表给它。** 如果只给化合物名字，它必须先找到有出处的实测数据，找不到就应该停下来问你，而不是编数字。
-
-| MCP 工具 | 作用 |
-|---|---|
-| `nmr_walkthrough_guide` | 返回讲解方法、数据格式和一个完整示例 |
-| `parse_nmr_peak_list` | 把文本峰表（中英文标点都行）读成谱图数据，原文原样作为来源；读不懂的部分单独列出 |
-| `validate_nmr_walkthrough` | 检查描述：缺来源、来源没写 `covers`、找不到出处的数值、来源里没有的谱、结构和分子式不符、价态不对、2D 峰不在 1D 峰上、未归属的峰、没有结论的步骤；并返回溯源清单 |
-| `build_nmr_walkthrough` | 生成一个自包含的 HTML 页面，并返回溯源统计和一句交付说明 |
-
-不用 MCP 也可以直接用命令行：
+<a id="tests"></a>
+## 测试与维护 / Tests and maintenance
 
 ```bash
-node server.mjs --parse peaks.txt --label "我的峰表" > part.json                 # 文本峰表 → 谱图数据和来源
-node server.mjs --build examples/vanillin.json vanillin.html --standalone   # 校验并生成，打印交付说明
-node server.mjs --audit examples/vanillin.json                              # 逐值列出出处，有找不到出处的值就以非零状态退出
+npm test
 ```
 
-## 示例 / Examples
+标准测试只用 Node.js，覆盖示例、错误输入、来源匹配、化学自洽、CLI、stdio、HTTP 和独立包一致性。修改构建器或示例后执行 `npm run pack:skill`，并一同提交 `standalone-skill/` 的更新。
 
-| 示例 Example | 难度 Level | 分子式 | 用到的谱 Spectra | 来源 Source | 看点 What it teaches |
-|---|---|---|---|---|---|
-| `ethyl-crotonate.json` | 入门 | C₆H₁₀O₂ | ¹H ¹³C COSY HSQC HMBC | Utah 500 MHz 报告 + Magritek 60 MHz | 由 J 读出 E 式双键，COSY 走一遍，HMBC 接上酯基 |
-| `estragole.json` | 入门 | C₁₀H₁₂O | ¹H ¹³C COSY HMQC | Utah 800 MHz 报告 | 10 个碳只有 8 个峰 → 对二取代；烯丙基耦合网；来源没有 HMBC，最后一步说明少了它缺什么 |
-| `ibuprofen.json` | 中等 | C₁₃H₁₈O₂ | ¹H ¹³C COSY HSQC-ME HMBC | Oxford Instruments 60 MHz 台式谱 | 实测 J 搭出异丁基，对称性定对位，HSQC-ME 拆开偶然重叠 |
-| `vanillin.json` | 进阶 | C₈H₈O₃ | ¹H ¹³C HMQC HMBC | Utah 500 MHz + UNC Pembroke 交叉核对 | 溶剂峰混在芳香区，HMQC 拆重叠，HMBC 定三个取代基 |
-| `pulegone.json` | 中等 | C₁₀H₁₆O | ¹H ¹³C DEPT HSQC HMBC | BMRB bmse000839，500 MHz | 积分只有 15 H，HSQC 找出藏起来的 H；J 由谱线位置换算，算式写在来源说明里 |
-| `melatonin.json` | 进阶 | C₁₃H₁₆N₂O₂ | ¹H ¹³C COSY HMQC HMBC | Utah 500 MHz 报告 | N–H 交换少两个 H；HMBC 搭侧链，COSY + HMBC 定吲哚取代 |
+Browser checks are separate. With `playwright-core` available and `CHROME_PATH` pointing to Chrome, run `npm run test:browser`. The [CI workflow](.github/workflows/test.yml) runs the Node tests on Linux and Windows and visits every step offline at four widths.
 
-每个示例的 `sources[].covers` 原样写出来源给的数，`node server.mjs --audit` 能逐项对上；来源没有给出的值都标了 ≈ 或 *。有几份来源是大学的学生实验报告，本身有笔误或缺项（例如巴豆酸乙酯报告把 C-3 误印成溶剂峰位置，褪黑素报告没写溶剂），示例里都写明了，没有悄悄改。
-
-Each example's `sources[].covers` quotes the numbers its source gives, so `--audit` traces every value; anything the source lacks carries ≈ or *. Some sources are student lab reports with typos or gaps (the ethyl crotonate report misprints C-3 at the solvent position; the melatonin report omits the solvent): the examples say so rather than silently correcting them.
-
-## 文件 / Files
-
-- `server.mjs` MCP 服务器和命令行
-- `lib/player.html` 播放器模板，`lib/build.mjs` 校验、溯源、化学自洽检查与生成，`lib/peaks.mjs` 文本峰表解析
-- `skills/nmr-step-walkthrough/SKILL.md` Skill
-- `STYLE-GUIDE.md` 讲解方法，`SCHEMA.md` 数据格式
-- `standalone-skill/` 自带生成器的完整版技能（由 `scripts/pack-skill.mjs` 生成，给只能上传技能文件夹的工具用）
-- `scripts/install.mjs` 各工具的安装脚本，`scripts/test.mjs` 自检
-- `.claude-plugin/`、`.mcp.json` Claude Code 插件；`dsh/`、`cordis.patch.yml` DeepSeek Harness 插件
-- `gemini-extension.json`、`GEMINI.md` Gemini CLI / Qwen Code 扩展；`ANTIGRAVITY.md` Antigravity 规则文件；`manifest.json` Claude Desktop 扩展（由 `scripts/pack-mcpb.mjs` 打包）；`server.json` MCP Registry 登记信息
-- `.github/workflows/` 自动测试和发布（推送 `v*` 标签时生成 Release）
+| 模块 / Module | 职责 / Responsibility |
+|---|---|
+| [server.mjs](server.mjs) | CLI and MCP transports |
+| [peaks](lib/peaks.mjs) · [validate](lib/validate.mjs) | Text import, field checks and references |
+| [provenance](lib/provenance.mjs) · [chemistry](lib/chemistry.mjs) | Evidence matching and chemistry checks |
+| [build](lib/build.mjs) · [player](lib/player.html) | Assemble the standalone page and control navigation |
+| [plots](lib/plots.js) · [panels](lib/panels.js) · [styles](lib/player.css) | Spectra, structure, tables, transcript and layout |
+| [Skill](skills/nmr-step-walkthrough/SKILL.md) · [packaging](scripts/pack-skill.mjs) | Teaching instructions and standalone copy |
 
 ## 致谢 / Credits
 
