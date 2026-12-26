@@ -463,8 +463,8 @@ const req =
 const r = spawnSync(process.execPath, [join(root, 'server.mjs')], { input: req, encoding: 'utf8' });
 const tools = JSON.parse(r.stdout.trim().split('\n')[1]).result.tools.map(t => t.name);
 ok(
-  tools.length === 4 && tools.includes('build_nmr_walkthrough') && tools.includes('parse_nmr_peak_list'),
-  'MCP server lists 4 tools'
+  tools.length === 8 && tools.includes('build_nmr_walkthrough') && tools.includes('parse_nmr_peak_list') && tools.includes('layout_molecule') && tools.includes('import_nmr_file'),
+  'MCP server lists 8 tools'
 );
 ok(
   JSON.stringify(

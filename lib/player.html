@@ -83,7 +83,8 @@
       raf = 0,
       i = 0,
       peek = null,
-      hidden = false;
+      hidden = false,
+      challengeMsg = '';
     const steps = SPEC.steps;
     const KINDS = { cosy: 'COSY', hsqc: 'HSQC', hmbc: 'HMBC', noe: 'NOE' };
 
@@ -105,7 +106,15 @@
     const EMPTY = { atoms: new Set(), bonds: new Set(), assign: {} };
     const state = () => (hidden ? cum[i - 1] || EMPTY : cum[i]);
     const stepNow = () => (hidden ? {} : steps[i]);
-    const spName = sp => pick(sp.name) || (sp.kind === '2d' ? sp.type : `${nuc(sp.nucleus)} NMR`);
+    const spName = sp =>
+      pick(sp.name) ||
+      (sp.kind === '2d'
+        ? sp.type
+        : sp.kind === 'ir'
+          ? 'IR'
+          : sp.kind === 'ms'
+            ? 'HRMS'
+            : `${nuc(sp.nucleus)} NMR`);
     const board = s => (s.board ? `<pre class="board">${[].concat(s.board).map(fmt).join('\n')}</pre>` : '');
 
     /*__PLOTS__*/
@@ -116,6 +125,31 @@
       if (!s[k]) return '';
       return `<div class="beat ${k}"><span class="tag">${pick(TAGS[k])}</span><div>${bi(s[k])}</div></div>`;
     }
+    function funnelBadge(s) {
+      if (!s.candidates) return '';
+      const c = s.candidates;
+      const lbl =
+        c.count === 1
+          ? tr('剩余合法异构体：1（唯一解）', 'Surviving isomers: 1 (unique)')
+          : tr(`剩余合法异构体：${c.count.toLocaleString()}`, `Surviving isomers: ${c.count.toLocaleString()}`);
+      const eng = c.engine ? ` · ${esc(c.engine.toUpperCase())}` : '';
+      return `<div class="funnel-pill${c.count === 1 ? ' unique' : ''}"><span>${lbl}${eng}</span></div>`;
+    }
+    function challengeBox(s) {
+      const ch = s.challenge;
+      if (!hidden || !ch) return '';
+      if (ch.type === 'calc-dbe') {
+        return `<div class="challenge-box"><label>${tr('输入不饱和度 DBE：', 'Enter DBE: ')}<input id="ch-dbe" type="number" step="0.5" min="0" style="width:70px"/></label>
+          <button type="button" id="ch-submit" class="mini-btn">${tr('检验', 'Check')}</button>
+          ${challengeMsg ? `<div class="ch-msg">${esc(challengeMsg)}</div>` : ''}</div>`;
+      }
+      const prompt =
+        ch.type === 'pick-peak'
+          ? tr('👆 请直接点击左侧谱图中的目标信号（或按“看答案”）', '👆 Click the target peak on the spectrum (or Show answer)')
+          : tr('👆 请直接点击上方分子结构中的目标原子（或按“看答案”）', '👆 Click the target atom on the structure (or Show answer)');
+      return `<div class="challenge-box"><div>${prompt}</div>${challengeMsg ? `<div class="ch-msg">${esc(challengeMsg)}</div>` : ''}</div>`;
+    }
+
     const card = $('#stepcard');
     function overflow() {
       const remaining = card.scrollHeight - card.scrollTop - card.clientHeight;
@@ -133,16 +167,30 @@
     function renderStep() {
       const s = steps[i];
       const question = hidden
-        ? `<div class="question"><strong>${pick(TAGS.ask)}</strong>${bi(s.ask)}</div>`
+        ? `<div class="question"><strong>${pick(TAGS.ask)}</strong>${bi(s.ask || s.title)}${challengeBox(s)}</div>`
         : '';
       const answer = s.final && SPEC.answer ? `<p class="answer" id="answer">${bi(SPEC.answer)}</p>` : '';
-      const detail = answer + part(s, 'text') + board(s) + part(s, 'rule') + part(s, 'so') + part(s, 'check');
+      const kp = !hidden && s.karplus ? karplusWidget(s.karplus) : '';
+      const detail = answer + funnelBadge(s) + part(s, 'text') + board(s) + kp + part(s, 'rule') + part(s, 'so') + part(s, 'check');
       $('#stepcard').innerHTML =
         `<div class="eyebrow">${tr('第 ' + (i + 1) + ' 步', 'STEP ' + (i + 1))} <span class="counter">/ ${steps.length}</span></div>
     <h2>${bi(s.title)}</h2>${question}${hidden ? '' : detail}`;
       $('#stepcard').scrollTop = 0;
       $('#more').hidden = true;
       requestAnimationFrame(overflow);
+      const dbeBtn = $('#ch-submit');
+      if (dbeBtn) {
+        dbeBtn.addEventListener('click', () => {
+          const v = Number($('#ch-dbe')?.value);
+          if (Number.isFinite(v) && Math.abs(v - s.challenge.target) < 1e-6) {
+            challengeMsg = '';
+            show(i, true);
+          } else {
+            challengeMsg = pick(s.challenge.hint) || tr('再算一次：DBE = C − H/2 + N/2 + 1', 'Try again: DBE = C − H/2 + N/2 + 1');
+            renderStep();
+          }
+        });
+      }
       $('#prev').disabled = i === 0 && !peek;
       $('#prev').setAttribute('aria-label', tr('上一步', 'Previous step'));
       $('#next').textContent = hidden
@@ -194,7 +242,7 @@
       const step = peek ? { spectrum: peek } : steps[i];
       const sp =
         spById.get(step.spectrum) ||
-        (!step.spectrum && SPEC.spectra.find(sp => sp.kind !== '2d' && sp.nucleus === '1H'));
+        (!step.spectrum && SPEC.spectra.find(sp => (!sp.kind || sp.kind === '1d') && sp.nucleus === '1H'));
       const panel = peek?.startsWith('#');
       const caption = $('#caption');
       const back = peek
@@ -205,18 +253,34 @@
         renderPanel(peek, source);
         return;
       }
-      const hints = [tr('峰表示意图', 'Schematic')];
-      if (peek) hints.push(tr('全谱', 'Full range'));
+      const isRaw = !!(sp?.trace && showRawTrace);
+      const hints = [
+        sp?.spinSystem
+          ? tr('量子二级模拟', 'QM 2nd-order')
+          : isRaw
+            ? tr('实测原谱', 'Measured trace')
+            : tr('峰表示意图', 'Schematic'),
+      ];
+      if (peek) hints.push(tr('全谱 · 拖拽可测 J', 'Full range · drag to measure J'));
       else if (step.zoom) hints.push(tr('局部放大', 'Zoomed'));
       if (!step.spectrum && sp) hints.push(esc(spName(sp)));
-      if (Number.isFinite(sp?.mhz)) hints.push(sp.mhz + ' MHz');
+      if (Number.isFinite(sp?.mhz) || (sp?.spinSystem && liveMhz)) hints.push(activeMhz(sp) + ' MHz');
       if (sp?.peaks.some(p => p.est || p.Jest)) hints.push(tr('≈ 估计值', '≈ estimate'));
       if (sp?.peaks.some(p => p.expected)) hints.push(tr('* 预期峰', '* expected'));
-      if (sp?.kind === '2d' && sp.peaks.some(p => PV.ledger[p.id].shift.status === 'experiment'))
+      if (sp?.kind === '2d' && sp.peaks.some(p => PV.ledger[p.id]?.shift?.status === 'experiment'))
         hints.push(tr('部分仅注明实验', 'Experiment-level evidence'));
       if (sp?.peaks.some(p => p.mult && !['s', 'm', 'br'].includes(p.mult) && (!p.J || !sp.mhz)))
         hints.push(tr('缺参数的峰未展开', 'Missing parameters · no splitting'));
-      caption.innerHTML = `<span>${hints.join(' · ')}</span>` + back;
+      let extras = '';
+      if (sp?.trace)
+        extras += `<button type="button" id="toggle-trace" class="mini-btn">${showRawTrace ? tr('切到示意', 'Schematic') : tr('实测原谱', 'Raw trace')}</button>`;
+      if (sp?.overlayImage)
+        extras += `<button type="button" id="toggle-img" class="mini-btn">${showOverlayImg ? tr('隐藏原图', 'Hide image') : tr('叠看原图', 'Overlay image')}</button>`;
+      if (sp?.spinSystem) {
+        const curMhz = activeMhz(sp);
+        extras += `<label class="b0-slider">B₀ <input id="b0-range" type="range" min="60" max="800" step="20" value="${curMhz}"/> <span class="mono">${curMhz} MHz</span></label>`;
+      }
+      caption.innerHTML = `<span>${hints.join(' · ')}</span><span class="cap-right">${extras}${back}</span>`;
       stage.className = 'stage plot';
       stage.setAttribute('role', 'button');
       stage.setAttribute(
@@ -230,10 +294,17 @@
       const changed = n !== i;
       i = Math.max(0, Math.min(steps.length - 1, n));
       peek = null;
-      hidden = !!steps[i].ask && !reveal;
+      rulerDrag = null;
+      challengeMsg = '';
+      hidden = !!(steps[i].ask || steps[i].challenge) && !reveal;
       renderStep();
       drawMol();
       renderView();
+      if (changed) {
+        try {
+          history.replaceState(null, '', '#step=' + (i + 1));
+        } catch {}
+      }
       if (
         changed &&
         matchMedia('(max-width:739px),(max-height:539px)').matches &&
@@ -246,6 +317,7 @@
     function inspect(key, source) {
       setAuto(false);
       ++token;
+      rulerDrag = null;
       try {
         synth?.cancel();
       } catch {}
@@ -262,6 +334,20 @@
       if (e.target.closest('#back')) {
         inspect(peek);
         stage.focus({ preventScroll: true });
+      } else if (e.target.closest('#toggle-trace')) {
+        showRawTrace = !showRawTrace;
+        renderView();
+      } else if (e.target.closest('#toggle-img')) {
+        showOverlayImg = !showOverlayImg;
+        renderView();
+      }
+    });
+    $('#caption').addEventListener('input', e => {
+      if (e.target.id === 'b0-range') {
+        liveMhz = Number(e.target.value);
+        const span = e.target.nextElementSibling;
+        if (span) span.textContent = liveMhz + ' MHz';
+        if (cur) draw(peek ? [] : steps[i].peaks);
       }
     });
     $('#tabs').addEventListener('click', e => {
@@ -269,8 +355,58 @@
       if (b) inspect(b.dataset.sp);
     });
     $('#prov').addEventListener('click', () => inspect('#sources'));
+
+    /* ---------- Interactive J-Ruler drag in peek mode + pick-peak challenge ---------- */
+    let draggingRuler = false;
+    function clientXToPpm(e) {
+      const svg = stage.querySelector('svg');
+      if (!svg || !cur || cur.sp.kind === '2d' || cur.sp.kind === 'ms') return null;
+      const rect = svg.getBoundingClientRect();
+      const [hi, lo] = cur.x;
+      const frac = Math.max(0, Math.min(1, (e.clientX - rect.left - 24) / Math.max(1, rect.width - 48)));
+      return hi - frac * (hi - lo);
+    }
+    stage.addEventListener('pointerdown', e => {
+      if (!peek || peek.startsWith('#') || !cur || (cur.sp.kind && cur.sp.kind !== '1d')) return;
+      const p1 = clientXToPpm(e);
+      if (p1 === null) return;
+      draggingRuler = true;
+      rulerDrag = { spId: cur.sp.id, p1, p2: p1 };
+    });
+    stage.addEventListener('pointermove', e => {
+      if (!draggingRuler || !rulerDrag) return;
+      const p2 = clientXToPpm(e);
+      if (p2 === null) return;
+      rulerDrag.p2 = p2;
+      draw([]);
+    });
+    addEventListener('pointerup', () => {
+      if (draggingRuler) {
+        draggingRuler = false;
+        if (rulerDrag && Math.abs(rulerDrag.p2 - rulerDrag.p1) < 1e-4) rulerDrag = null;
+      }
+    });
+
     stage.addEventListener('click', e => {
-      if (stage.classList.contains('plot')) return next();
+      if (stage.classList.contains('plot')) {
+        if (peek && rulerDrag) return;
+        const ch = hidden && steps[i].challenge;
+        if (ch && ch.type === 'pick-peak') {
+          const hit = e.target.closest('[data-peak-id]');
+          if (hit) {
+            const pid = hit.dataset.peakId;
+            const targets = [].concat(ch.target || []);
+            if (targets.includes(pid)) {
+              challengeMsg = '';
+              return show(i, true);
+            }
+            challengeMsg = pick(ch.hint) || tr('不是这个信号，再结合位移和裂分看看！', 'Not that signal — check shift and splitting again!');
+            renderStep();
+            return;
+          }
+        }
+        return next();
+      }
       const b = e.target.closest('button');
       if (b?.dataset.source) inspect('#sources', b.dataset.source);
       if (b?.dataset.step) {
@@ -278,6 +414,38 @@
         $('#stepcard').focus({ preventScroll: true });
       }
     });
+
+    /* ---------- Molecule atom click (pick-atom challenge) & bidirectional hover ---------- */
+    $('#mol').addEventListener('click', e => {
+      const node = e.target.closest('[data-atom-id]');
+      if (!node) return;
+      const ch = hidden && steps[i].challenge;
+      if (ch && ch.type === 'pick-atom') {
+        const aid = node.dataset.atomId;
+        const targets = [].concat(ch.target || []);
+        if (targets.includes(aid)) {
+          challengeMsg = '';
+          return show(i, true);
+        }
+        challengeMsg = pick(ch.hint) || tr('不是这个原子，再对照相关箭头或化学环境想想！', 'Not that atom — check correlations and environment!');
+        renderStep();
+      }
+    });
+    $('#mol').addEventListener('pointerover', e => {
+      const node = e.target.closest('[data-atom-id]');
+      const nextAtom = node?.dataset.atomId || null;
+      if (nextAtom !== hoverAtom) {
+        hoverAtom = nextAtom;
+        drawMol();
+      }
+    });
+    $('#mol').addEventListener('pointerleave', () => {
+      if (hoverAtom) {
+        hoverAtom = null;
+        drawMol();
+      }
+    });
+
     $('#dots').innerHTML = steps.map((s, k) => `<button type="button" data-index="${k}"></button>`).join('');
     $('#dots').addEventListener('click', e => {
       const b = e.target.closest('button');
@@ -304,8 +472,51 @@
         prev();
       }
     });
-    /* ---------- read aloud: one language at a time, with the device's own system voice ---------- */
+
+    /* ---------- Chemistry-aware bilingual speech normalizer ---------- */
     const plain = v => String(v || '').replace(/\*\*|_\{|\^\{|\}/g, '');
+    function chemSpeak(raw, l) {
+      let s = String(raw || '').replace(/\*\*(.+?)\*\*/g, '$1');
+      if (l === 'zh') {
+        s = s
+          .replace(/CDCl_?\{?3\}?|CDCl₃/g, '氘代氯仿')
+          .replace(/DMSO-d_?\{?6\}?|DMSO-d₆/gi, '氘代二甲亚砜')
+          .replace(/CD_?\{?3\}?OD|CD₃OD/g, '氘代甲醇')
+          .replace(/D_?\{?2\}?O|D₂O/g, '重水')
+          .replace(/\^\{1\}H|¹H/g, '氢谱')
+          .replace(/\^\{13\}C|¹³C/g, '碳十三')
+          .replace(/\^\{19\}F|¹⁹F/g, '氟十九')
+          .replace(/\^\{31\}P|³¹P/g, '磷三十一')
+          .replace(/\^\{([1-4])\}J/g, '$1键偶合常数 J')
+          .replace(/δ\s*/g, '化学位移 ')
+          .replace(/CH_?\{?3\}?|CH₃/g, '甲基')
+          .replace(/CH_?\{?2\}?|CH₂/g, '亚甲基')
+          .replace(/C=O/g, '碳氧双键')
+          .replace(/C=C/g, '碳碳双键')
+          .replace(/≈/g, '约等于 ')
+          .replace(/→/g, '指向')
+          .replace(/Hz\b/g, '赫兹')
+          .replace(/MHz\b/g, '兆赫');
+      } else {
+        s = s
+          .replace(/CDCl_?\{?3\}?|CDCl₃/g, 'deuterated chloroform')
+          .replace(/DMSO-d_?\{?6\}?|DMSO-d₆/gi, 'deuterated DMSO')
+          .replace(/CD_?\{?3\}?OD|CD₃OD/g, 'deuterated methanol')
+          .replace(/D_?\{?2\}?O|D₂O/g, 'heavy water')
+          .replace(/\^\{1\}H|¹H/g, 'proton')
+          .replace(/\^\{13\}C|¹³C/g, 'carbon 13')
+          .replace(/\^\{19\}F|¹⁹F/g, 'fluorine 19')
+          .replace(/\^\{31\}P|³¹P/g, 'phosphorus 31')
+          .replace(/\^\{([1-4])\}J/g, '$1-bond J')
+          .replace(/δ\s*/g, 'delta ')
+          .replace(/≈/g, 'approximately ')
+          .replace(/→/g, ' to ')
+          .replace(/Hz\b/g, 'hertz')
+          .replace(/MHz\b/g, 'megahertz');
+      }
+      return plain(s);
+    }
+
     const synth = window.SpeechSynthesisUtterance && window.speechSynthesis;
     let sayLang = null,
       autoOn = false,
@@ -316,7 +527,7 @@
       return (hidden ? ['title', 'ask'] : ['title', 'text', 'rule', 'so', 'check'])
         .map(k => (typeof s[k] === 'string' ? s[k] : s[k]?.[l] || pick(s[k])))
         .filter(Boolean)
-        .map(plain);
+        .map(t => chemSpeak(t, l));
     };
     function voiceFor(l) {
       let vs = [];
@@ -379,7 +590,7 @@
       const l = sayLang || ($('#app').dataset.lang === 'en' ? 'en' : 'zh'),
         n = stepText(l).join('').length * (l === 'zh' ? 2.2 : 1);
       timer = setTimeout(advance, sayLang && synth ? 6000 + n * 160 : 3500 + n * 55);
-    } // with speech on, the utterance's end advances first; this is the fallback
+    }
     function setAuto(on) {
       if (on && peek) {
         peek = null;
@@ -428,7 +639,8 @@
     } catch {}
     setLang(['zh', 'en', 'both'].includes(saved) ? saved : SPEC.lang || 'both');
     $('#title').innerHTML = bi(SPEC.title);
-    show(0);
+    const hashStep = Number((location.hash.match(/step=(\d+)/) || [])[1]);
+    show(hashStep >= 1 && hashStep <= steps.length ? hashStep - 1 : 0);
     let rz = 0;
     addEventListener('resize', () => {
       clearTimeout(rz);

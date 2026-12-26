@@ -2,6 +2,8 @@
 //   "1H NMR (400 MHz, CDCl3) δ 6.98 (dq, J = 15.6, 6.9 Hz, 1H), 7.60–7.68 (m, 5H); 13C NMR (101 MHz, CDCl3) δ 166.6, 144.5 ..."
 // The original text becomes the source's covers verbatim, so the provenance audit can trace every value back to it.
 // Anything the parser cannot read is returned in `unparsed`, never silently dropped.
+import { createHash } from 'node:crypto';
+import { detectSolventImpurities } from './algorithms.mjs';
 
 const SUPERS = {
   '⁰': '0',
@@ -99,10 +101,7 @@ function describe(desc, nucleus) {
   const p = {},
     left = [];
   let d = desc.replace(/\bppm\b/gi, ' ').trim();
-  // J values: "J = 15.6, 6.9 Hz", "J=7.1Hz", "J 8.4 Hz", "J(H,H) = 7.0 Hz", "3J = 7.0 Hz"
   const J = [];
-  // Each extra number needs a separator. Nested optional separators make
-  // malformed lists with many digits disproportionately expensive to parse.
   const coupling =
     /(?:\d?J\s*(?:\([^)]*\)|[A-Z]{1,2})?\s*[=:]?\s*)?(\d+(?:\.\d+)?(?:\s*(?:,|and|&|\/|、|和)\s*\d+(?:\.\d+)?)*)\s*Hz/gi;
   d = d.replace(coupling, (_, values) => {
@@ -111,7 +110,6 @@ function describe(desc, nucleus) {
   });
   if (J.length) p.J = J;
   d = d.replace(/[()]/g, ' ');
-  // "d, 2H, ..., of t" is a dt written out: fold the "of x" back into the multiplicity.
   const ofs = [];
   d = d.replace(/\bof\s+([a-z]+)\b/gi, (_, w) => {
     ofs.push(WORD[w.toLowerCase()] || w.toLowerCase());
@@ -123,7 +121,7 @@ function describe(desc, nucleus) {
     .map(s => s.trim())
     .filter(Boolean)) {
     if (read(tok, true)) toks.push(tok);
-    else toks.push(...tok.split(/\s+/)); // "s 1H" without commas: try word by word
+    else toks.push(...tok.split(/\s+/));
   }
   function read(tok, dry) {
     const q = {};
@@ -149,8 +147,12 @@ function describe(desc, nucleus) {
   }
   for (const tok of toks.filter(Boolean)) if (!read(tok, false)) left.push(tok);
   if (ofs.length) p.mult = (p.mult || '') + ofs.join('');
-  if (left.length) p.note = left.join(', '); // e.g. "H-3", "OCH3": kept as the source's own hint, never used as data
+  if (left.length) p.note = left.join(', ');
   return p;
+}
+
+export function sha256Digest(text) {
+  return 'sha256:' + createHash('sha256').update(String(text ?? ''), 'utf8').digest('hex');
 }
 
 export function parsePeakList(text, { label, url, idPrefix = '' } = {}) {
@@ -159,7 +161,8 @@ export function parsePeakList(text, { label, url, idPrefix = '' } = {}) {
   const heads = spectrumHeaders(t);
   const spectra = [],
     unparsed = [],
-    notes = [];
+    notes = [],
+    solventHints = [];
   if (!heads.length)
     return {
       spectra,
@@ -168,12 +171,12 @@ export function parsePeakList(text, { label, url, idPrefix = '' } = {}) {
       notes: [
         'no "1H NMR" / "13C NMR" header found: start each block with one, e.g. "1H NMR (400 MHz, CDCl3) δ ..."',
       ],
+      solventHints,
     };
   if (heads[0].at && t.slice(0, heads[0].at).trim()) unparsed.push(t.slice(0, heads[0].at).trim());
   const seen = {};
   heads.forEach((h, k) => {
     let block = t.slice(h.end, k + 1 < heads.length ? heads[k + 1].at : t.length);
-    // Header parenthetical: frequency and solvent, in either order.
     let mhz, solvent;
     const hp = block.match(/^\s*\(([^()]*)\)/);
     if (hp) {
@@ -252,9 +255,19 @@ export function parsePeakList(text, { label, url, idPrefix = '' } = {}) {
       const sum = peaks.reduce((s, p) => s + (p.intensity || 1), 0);
       notes.push(`${nucleus}: ${peaks.length} signals, ${sum} carbons counting the ×n marks`);
     }
+    if (solvent) {
+      const hits = detectSolventImpurities(peaks, { nucleus, solvent });
+      for (const h of hits) {
+        solventHints.push({ spectrum: sp.id, ...h });
+        const top = h.candidates[0];
+        notes.push(
+          `${nucleus} peak ${h.peakId} (δ ${h.ppm}) matches Fulmer/Gottlieb ${top.name} in ${h.solvent} (ref ${top.refPpm} ppm)`
+        );
+      }
+    }
     spectra.push(sp);
   });
-  const source = { id: 'given', label: label || 'Peak list as given', covers: raw };
+  const source = { id: 'given', label: label || 'Peak list as given', covers: raw, digest: sha256Digest(raw) };
   if (url) source.url = url;
-  return { spectra, source, unparsed, notes };
+  return { spectra, source, unparsed, notes, solventHints };
 }

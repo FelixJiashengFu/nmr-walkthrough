@@ -90,9 +90,26 @@ The parser produces a partial spec. Review unread fragments, then add the teachi
 | 工具 / Tool | 用途 / Use |
 |---|---|
 | `nmr_walkthrough_guide` | 阅读方法、格式与完整示例 / Read the schema and worked example |
-| `parse_nmr_peak_list` | 导入原文，列出未解析部分 / Import text and inspect unread segments |
-| `validate_nmr_walkthrough` | 核对引用、价态、分子式、投影与步骤 / Inspect errors, warnings and the evidence ledger |
-| `build_nmr_walkthrough` | 生成 HTML 和双语交付说明 / Build the page and bilingual handover |
+| `parse_nmr_peak_list` | 导入原文峰表，附 Gottlieb/Fulmer 溶剂杂质提示与 SHA-256 指纹 / Import text with solvent hints & SHA-256 |
+| `import_nmr_file` | 直读 NMR-STAR (`.str`)、NMReDATA (`.sdf`)、JCAMP-DX (`.jdx`)、Bruker XML、Mnova CSV / Import standard NMR files |
+| `fetch_nmr_reference` | 直连 BMRB API v2、nmrXiv、NMRShiftDB2 拉取带 DOI 的实测数据 / Fetch live sourced data from open NMR DBs |
+| `layout_molecule` | SMILES / Molfile 自动生成 2D 坐标、立体键、避让编号 `numAt` 与 1-WL 对称轨道 / Auto 2D layout & symmetry |
+| `analyze_nmr_signals` | Hoye 递归 `J` 反演、Fulmer 溶剂检测、Karplus 二面角、位移增量、HRMS 精确质量与同位素簇、二级量子模拟、CASE/LSD 进度与难度评级 |
+| `validate_nmr_walkthrough` | 核对引用、图论键程 (HSQC/COSY/HMBC)、DEPT 一致性、价态、分子式、投影与结构化自愈诊断 / Full graph + provenance audit |
+| `build_nmr_walkthrough` | 生成单文件离线 HTML（支持立体键、DEPT 倒峰、HSQC-ME 双色、`J`-Tree、真实 LTTB 原谱、二级 `B₀` 场强滑块、交互 `J`-Ruler、点峰测验、化学双语朗读、IR/HRMS 联用、MCP Apps），并可导出 NMReDATA / Anki / Marp / LaTeX / Web Component |
+
+### v2.0 新增命令行能力 / New v2.0 CLI commands
+
+```bash
+node server.mjs --fetch bmrb bmse000839                         # 直连 BMRB 拉取实测 NMR-STAR 数据与 2D 峰对
+node server.mjs --import spectrum.sdf                          # 导入 NMReDATA / NMR-STAR / JCAMP-DX / Bruker XML / Mnova CSV
+node server.mjs --layout "COc1cc(C=O)ccc1O"                    # SMILES 自动生成 2D 坐标、numAt 与 1-WL 对称分析
+node server.mjs --analyze hoye 1.009,0.997 --mhz 500           # Hoye 递归多重峰 J 反演
+node server.mjs --analyze hrms C6H5Br --adduct "[M+H]+"        # HRMS 精确质量与同位素簇
+node server.mjs --analyze case examples/pulegone.json          # CASE 约束收敛进度与 LSD 脚本生成
+node server.mjs --export nmredata examples/vanillin.json v.sdf # 导出 NMReDATA / anki / marp / tex / webcomponent
+node server.mjs --studio examples/vanillin.json 8787           # 启动本地可视化拖拽微调与实时预览工作台
+```
 
 <a id="install"></a>
 ## 安装 / Install

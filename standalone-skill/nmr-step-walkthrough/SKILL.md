@@ -27,13 +27,15 @@ This rule outranks everything below.
 
 | The user gave | Do this |
 |---|---|
-| A peak list as text | Call `parse_nmr_peak_list` (CLI: `node builder/server.mjs --parse peaks.txt`). Copy its `sources` and `spectra` into the spec unchanged: the source's `covers` is the user's text verbatim. Anything in `unparsed` was not read: enter it by hand and quote it. |
-| Spectra as images or PDF | Read the values off them. Make one source per file, with the file name as `label` and every value you read quoted in `covers`. A value you cannot read with confidence is `est`, or left out. |
-| Only a compound name | Find a measured, citable source (a database entry such as BMRB, an SI file, a lab report) and read it in this session. Quote its numbers in `covers`. If nothing measured can be found, stop and ask the user for spectra. |
+| A peak list as text | Call `parse_nmr_peak_list` (CLI: `node builder/server.mjs --parse peaks.txt`). Copy its `sources` and `spectra` into the spec unchanged: the source's `covers` is the user's text verbatim, and check `solventHints` for residual solvents/impurities. Anything in `unparsed` was not read: enter it by hand and quote it. |
+| An NMR file (`.str`, `.sdf`/`.nmredata`, `.jdx`, Bruker `.xml`, Mnova `.csv`) | Call `import_nmr_file` (CLI: `node builder/server.mjs --import file`) to extract verified shifts, 2D pairs, SHA-256 digest and (for NMReDATA) 2D coordinates directly without retyping. |
+| Spectra as images or PDF | Read the values off them (or attach a calibrated `overlayImage` for visual verification). Make one source per file, with the file name as `label` and every value you read quoted in `covers`. A value you cannot read with confidence is `est`, or left out. |
+| Only a compound name or BMRB ID | Call `fetch_nmr_reference` (`bmrb`, `nmrxiv`, or `nmrshiftdb2`; CLI: `node builder/server.mjs --fetch bmrb <id-or-name>`) or read another measured, citable source in this session. Quote its numbers in `covers`. If nothing measured can be found, stop and ask the user for spectra. |
 
-A reported range ("7.46–6.83, m") stays a range: use `span: [7.46, 6.83]`, never a midpoint you made up.
-
-**B. Write the spec**: 2D spectra, the molecule and the steps, following sections 2 to 4.
+**B. Layout, verify & write the spec**:
+- Generate clean 2D coordinates, stereobonds and collision-free `numAt` offsets with `layout_molecule` (`node builder/server.mjs --layout "<SMILES>"`) instead of hand-calculating coordinates.
+- Use `analyze_nmr_signals` for computational helpers that never replace measured data: Hoye J-deconvolution from raw line lists (`hoye`, write the returned `derivation` into `covers`), Gottlieb/Fulmer solvent check (`solvent`), Karplus dihedral intervals (`karplus`), white-box shift increments (`increment`), HRMS exact mass & isotope cluster (`hrms`), or CASE/LSD constraint progression (`case_progression`).
+- Write 2D spectra (plus optional `ir`/`ms`, `phase: -1` for DEPT-135 / HSQC-ME, `challenge` quizzes, `karplus` widgets, `candidates` funnel counts, and `spinSystem` for live `B₀` field-strength demonstrations) and bilingual steps following sections 2 to 4.
 
 **C. Check it.** Validation has four layers; fix errors, and treat every warning as a real problem:
 
