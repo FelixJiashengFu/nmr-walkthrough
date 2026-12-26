@@ -130,3 +130,18 @@ Use `--strict` with `--build` or `--audit`, or pass `strict: true` beside `spec`
 Give a resolved multiplicity its complete J list and the spectrum frequency. If either is missing, the player omits fine splitting and the validator warns. Ranges always remain broad envelopes. Missing translations fall back to the available text.
 
 Local MCP builds allocate unique default file names. An explicit local `output_path` ending in `.html` or `.htm` can replace that page. HTTP builds return the HTML in the response and never take a server-side output path.
+
+
+## v2.0 Extensions (100% Backward Compatible)
+
+- **Source integrity**: optional `sources[].digest` (`"sha256:..."`) verified by `audit()` when `covers` is a raw string.
+- **Stereobonds**: `molecule.bonds[].stereo?: "up" | "down" | "either" | "aromatic"`.
+- **DEPT-135 & HSQC-ME phase**: `peaks[].phase?: 1 | -1` draws inverted downward 1D peaks and two-color 2D contours.
+- **Real experimental trace & image underlay**: optional `spectra[].trace` (LTTB `q16` compressed XY) and `spectra[].overlayImage: { src: "data:image/..." }`.
+- **Quantum 2nd-order spin systems**: optional `spectra[].spinSystem: { spins: [ppm...], couplings: [[i, j, J_Hz]...], lw? }` enables the live `B₀ (60–800 MHz)` field slider.
+- **Multimodal IR & HRMS**: optional `spectra[].kind: "ir"` (`peaks[].wn` in cm⁻¹) and `spectra[].kind: "ms"` (`peaks[].mz`, `adduct?`, checked against `formula` exact mass).
+- **Interactive learning widgets on `steps[]`**:
+  - `challenge?: { type: "pick-peak" | "pick-atom" | "calc-dbe", target, hint? }`
+  - `candidates?: { count, engine? }` (progressive CASE isomer-funnel badge)
+  - `karplus?: { jHz, A?, B?, C? }` (inline Karplus `³J(φ)` curve widget)
+- **Graph-theoretic verification**: `validate()` runs BFS bond-path checks on HSQC/COSY/HMBC arrows, DEPT `type` vs graph H-count checks, 1-WL topological symmetry & stereocenter detection, and returns structured `diagnostics` (JSON Pointer + code) alongside `errors` and `warnings`.

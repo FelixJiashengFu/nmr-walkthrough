@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="zh">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>NMR Walkthrough Studio</title>
+    <style>
+      :root {
+        --bg: #0f1722;
+        --panel: #162130;
+        --line: #27384d;
+        --ink: #eaf1f8;
+        --muted: #93a7be;
+        --accent: #6aa9ff;
+        --ok: #55d6b0;
+        --warn: #ff7fab;
+        --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+        --sans: system-ui, -apple-system, 'PingFang SC', 'Segoe UI', sans-serif;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 var(--sans); height: 100vh; display: flex; flex-direction: column; }
+      header { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
+      header h1 { font-size: 15px; margin: 0; margin-right: auto; }
+      button, input, select { font: inherit; color: var(--ink); background: #0d1520; border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; }
+      button { cursor: pointer; font-weight: 600; }
+      button.primary { background: var(--accent); color: #0b1420; border-color: var(--accent); }
+      .pill { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+      .pill.ok { background: rgba(85, 214, 176, 0.16); color: var(--ok); }
+      .pill.bad { background: rgba(255, 127, 171, 0.16); color: var(--warn); }
+      main { flex: 1; display: grid; grid-template-columns: 390px minmax(0, 1fr); min-height: 0; }
+      .left { display: flex; flex-direction: column; border-right: 1px solid var(--line); min-height: 0; }
+      .mol-pad { height: 220px; border-bottom: 1px solid var(--line); position: relative; background: #0c131d; }
+      .mol-pad svg { width: 100%; height: 100%; display: block; }
+      .mol-hint { position: absolute; left: 8px; bottom: 6px; font-size: 11px; color: var(--muted); pointer-events: none; }
+      .bar { display: flex; gap: 6px; padding: 8px; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
+      textarea { flex: 1; width: 100%; resize: none; border: 0; background: #0b111a; color: #dbe7f5; font: 12px/1.55 var(--mono); padding: 10px; outline: none; }
+      .diag { max-height: 120px; overflow: auto; padding: 6px 10px; border-top: 1px solid var(--line); font: 12px/1.45 var(--mono); background: #121b28; }
+      .diag .err { color: var(--warn); }
+      .diag .wrn { color: #f2a650; }
+      iframe { width: 100%; height: 100%; border: 0; background: #fff; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>NMR Walkthrough Studio · 本地可视化工作台</h1>
+      <span id="status" class="pill ok">就绪</span>
+      <input id="smiles" placeholder="SMILES 生成 2D 布局，如 Cc1ccc(C=O)cc1O" style="width: 240px" />
+      <button id="btn-layout">SMILES→2D</button>
+      <button id="btn-save" class="primary">保存 JSON</button>
+      <select id="exp-fmt">
+        <option value="html">导出离线 HTML</option>
+        <option value="nmredata">导出 NMReDATA (.sdf)</option>
+        <option value="anki">导出 Anki (.tsv)</option>
+        <option value="marp">导出 Marp (.md)</option>
+        <option value="tex">导出 LaTeX (.tex)</option>
+      </select>
+      <button id="btn-export">导出</button>
+    </header>
+    <main>
+      <section class="left">
+        <div class="mol-pad">
+          <svg id="mol-svg" viewBox="-4 -3 8 6"></svg>
+          <div class="mol-hint">拖动原子实时调整 (x, y) 坐标</div>
+        </div>
+        <div class="bar">
+          <button id="btn-audit">立即校验 (--strict)</button>
+          <button id="btn-refresh">刷新预览</button>
+        </div>
+        <textarea id="editor" spellcheck="false"></textarea>
+        <div class="diag" id="diag">等待加载…</div>
+      </section>
+      <iframe id="preview" title="Live Preview"></iframe>
+    </main>
+    <script>
+      const ed = document.getElementById('editor');
+      const diag = document.getElementById('diag');
+      const st = document.getElementById('status');
+      const frame = document.getElementById('preview');
+      const molSvg = document.getElementById('mol-svg');
+      let spec = null, dragId = null;
+
+      async function api(path, body) {
+        const res = await fetch(path, body !== undefined ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {});
+        return res.json();
+      }
+      function drawEditorMol() {
+        const m = spec?.molecule;
+        if (!m?.atoms?.length) { molSvg.innerHTML = ''; return; }
+        const xs = m.atoms.map(a => a.x), ys = m.atoms.map(a => a.y);
+        const minX = Math.min(...xs) - 1.2, maxX = Math.max(...xs) + 1.2;
+        const minY = Math.min(...ys) - 1.2, maxY = Math.max(...ys) + 1.2;
+        molSvg.setAttribute('viewBox', `${minX} ${minY} ${maxX - minX || 4} ${maxY - minY || 4}`);
+        const byId = Object.fromEntries(m.atoms.map(a => [a.id, a]));
+        let o = '';
+        for (const b of m.bonds || []) {
+          const a = byId[b.a], c = byId[b.b];
+          if (!a || !c) continue;
+          o += `<line x1="${a.x}" y1="${a.y}" x2="${c.x}" y2="${c.y}" stroke="#7f95b0" stroke-width="0.09"/>`;
+        }
+        for (const a of m.atoms) {
+          o += `<g data-aid="${a.id}" style="cursor:grab"><circle cx="${a.x}" cy="${a.y}" r="0.22" fill="#6aa9ff"/><text x="${a.x}" y="${a.y - 0.3}" font-size="0.32" text-anchor="middle" fill="#eaf1f8">${a.id}</text></g>`;
+        }
+        molSvg.innerHTML = o;
+      }
+      molSvg.addEventListener('pointerdown', e => {
+        const g = e.target.closest('[data-aid]');
+        if (g) dragId = g.dataset.aid;
+      });
+      molSvg.addEventListener('pointermove', e => {
+        if (!dragId || !spec?.molecule) return;
+        const pt = molSvg.createSVGPoint();
+        pt.x = e.clientX; pt.y = e.clientY;
+        const loc = pt.matrixTransform(molSvg.getScreenCTM().inverse());
+        const atom = spec.molecule.atoms.find(a => a.id === dragId);
+        if (atom) {
+          atom.x = +loc.x.toFixed(3);
+          atom.y = +loc.y.toFixed(3);
+          drawEditorMol();
+        }
+      });
+      addEventListener('pointerup', () => {
+        if (dragId) {
+          dragId = null;
+          ed.value = JSON.stringify(spec, null, 2);
+          refresh();
+        }
+      });
+
+      async function refresh() {
+        try { spec = JSON.parse(ed.value); } catch (e) {
+          st.className = 'pill bad'; st.textContent = 'JSON 语法错误';
+          diag.innerHTML = `<div class="err">${e.message}</div>`;
+          return;
+        }
+        drawEditorMol();
+        const res = await api('/api/preview', { spec });
+        const errs = res.errors || [], warns = res.warnings || [];
+        if (errs.length) {
+          st.className = 'pill bad'; st.textContent = `错误 ${errs.length} · 警告 ${warns.length}`;
+        } else if (warns.length) {
+          st.className = 'pill bad'; st.textContent = `待核对 ${warns.length}`;
+        } else {
+          st.className = 'pill ok'; st.textContent = `✓ 通过严格核查`;
+        }
+        diag.innerHTML =
+          errs.map(x => `<div class="err">ERR: ${x}</div>`).join('') +
+          warns.map(x => `<div class="wrn">WRN: ${x}</div>`).join('') || '无错误、无警告';
+        if (res.html) frame.srcdoc = res.html;
+      }
+
+      document.getElementById('btn-refresh').onclick = refresh;
+      document.getElementById('btn-audit').onclick = refresh;
+      document.getElementById('btn-save').onclick = async () => {
+        await refresh();
+        const r = await api('/api/save', { spec });
+        st.textContent = r.ok ? '已保存' : '保存失败: ' + r.error;
+      };
+      document.getElementById('btn-layout').onclick = async () => {
+        const sm = document.getElementById('smiles').value.trim();
+        if (!sm) return;
+        const r = await api('/api/layout', { smiles: sm });
+        if (r.molecule && spec) {
+          spec.molecule = r.molecule;
+          ed.value = JSON.stringify(spec, null, 2);
+          refresh();
+        }
+      };
+      document.getElementById('btn-export').onclick = async () => {
+        const format = document.getElementById('exp-fmt').value;
+        const r = await api('/api/export', { spec, format });
+        if (r.content) {
+          const blob = new Blob([r.content], { type: 'text/plain;charset=utf-8' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = r.filename || 'walkthrough.' + format;
+          a.click();
+        }
+      };
+
+      (async () => {
+        const init = await api('/api/spec');
+        spec = init.spec;
+        ed.value = JSON.stringify(spec, null, 2);
+        refresh();
+      })();
+    </script>
+  </body>
+</html>
