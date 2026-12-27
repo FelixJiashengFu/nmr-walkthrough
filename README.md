@@ -46,6 +46,7 @@ Open **vanillin.html** in a browser. Click the plot or use ← and → to naviga
 | [vanillin.json](examples/vanillin.json) | 进阶 | C₈H₈O₃ | ¹H ¹³C HMQC HMBC | [Utah 500 MHz 海报](https://www.chemistry.utah.edu/nmr_assignment_of_vanillin/) | 溶剂峰混在芳香区，HMQC 拆重叠，HMBC 定三个取代基 |
 | [pulegone.json](examples/pulegone.json) | 中等 | C₁₀H₁₆O | ¹H ¹³C DEPT HSQC HMBC | [BMRB bmse000839](https://bmrb.io/metabolomics/mol_summary/show_data.php?id=bmse000839) | 积分只有 15 H，HSQC 找出藏起来的 H；J 由谱线位置换算，算式写在来源说明里 |
 | [melatonin.json](examples/melatonin.json) | 进阶 | C₁₃H₁₆N₂O₂ | ¹H ¹³C COSY HMQC HMBC | [Utah 500 MHz](https://www.chemistry.utah.edu/nmr_assignment_of_melatonin/) | N–H 交换少两个 H；HMBC 搭侧链，COSY + HMBC 定吲哚取代 |
+| [4-fluorobenzoic-acid.json](examples/4-fluorobenzoic-acid.json) | 中等 | C₇H₅FO₂ | ¹H ¹³C{¹H} ¹⁹F | [Xu et al., *Molecules* 2023](https://doi.org/10.3390/molecules28073031) | 零 2D 仅凭对称性、负区 ¹⁹F 位移与完整 ¹J/²J/³J/⁴J_CF 偶合阶梯（249.0 / 21.9 / 9.4 / 2.8 Hz）定对位结构，内置 4-F / 3-F / 2-F DP4+ 对比 |
 
 <a id="evidence"></a>
 ## 数据能核对到哪一步？ / What the audit checks
@@ -91,24 +92,27 @@ The parser produces a partial spec. Review unread fragments, then add the teachi
 |---|---|
 | `nmr_walkthrough_guide` | 阅读方法、格式与完整示例 / Read the schema and worked example |
 | `parse_nmr_peak_list` | 导入原文峰表，附 Gottlieb/Fulmer 溶剂杂质提示与 SHA-256 指纹 / Import text with solvent hints & SHA-256 |
-| `import_nmr_file` | 直读 NMR-STAR (`.str`)、NMReDATA (`.sdf`)、JCAMP-DX (`.jdx`)、Bruker XML、Mnova CSV / Import standard NMR files |
-| `fetch_nmr_reference` | 直连 BMRB API v2、nmrXiv、NMRShiftDB2 拉取带 DOI 的实测数据 / Fetch live sourced data from open NMR DBs |
+| `import_nmr_file` | 直读 Bruker TopSpin (`1r`/`fid`/`acqus`/`procs`/XML)、Varian (`fid`/`procpar`)、JEOL (`.jdf`)、NMRium (`.nmrium`)、NMR-STAR、NMReDATA、JCAMP-DX、Mnova CSV / Import vendor binaries & standard NMR formats |
+| `fetch_nmr_reference` | 直连 BMRB API v2、nmrXiv、NMRShiftDB2、NP-MRD、PubChem 拉取带来源与摘要指纹的实测数据 / Fetch live sourced data from open NMR & chemical DBs |
 | `layout_molecule` | SMILES / Molfile 自动生成 2D 坐标、立体键、避让编号 `numAt` 与 1-WL 对称轨道 / Auto 2D layout & symmetry |
-| `analyze_nmr_signals` | Hoye 递归 `J` 反演、Fulmer 溶剂检测、Karplus 二面角、位移增量、HRMS 精确质量与同位素簇、二级量子模拟、CASE/LSD 进度与难度评级 |
-| `validate_nmr_walkthrough` | 核对引用、图论键程 (HSQC/COSY/HMBC)、DEPT 一致性、价态、分子式、投影与结构化自愈诊断 / Full graph + provenance audit |
-| `build_nmr_walkthrough` | 生成单文件离线 HTML（支持立体键、DEPT 倒峰、HSQC-ME 双色、`J`-Tree、真实 LTTB 原谱、二级 `B₀` 场强滑块、交互 `J`-Ruler、点峰测验、化学双语朗读、IR/HRMS 联用、MCP Apps），并可导出 NMReDATA / Anki / Marp / LaTeX / Web Component |
+| `analyze_nmr_signals` | 18 项物理有机、信号处理与立体化学工具：Hoye `J` 反演、Fulmer 溶剂检测、Karplus、位移增量、HRMS、二级量子模拟、CASE/LSD、FID FFT/ACME/ALS、GSD 拟沃格特分峰、McConnell–Bloch DNMR、HOSE 预测、DP4+、模糊 4J HMBC、NOE/立体化学、DOSY 聚类、多核偶合查询 |
+| `verify_nmr_structure` | 一键 Mnova-Verify / ACD-Spectrus 风格结构核验：经验 HOSE ¹³C/¹H 预测、Δδ 热力图与 MAE/RMSD/R²、DP4+ 候选排序、模糊 HMBC 与 NOE 立体化学检查（均显式标注 `predicted`/`derived`） |
+| `validate_nmr_walkthrough` | 核对引用、FID 溯源红线、图论键程 (HSQC/COSY/HMBC/H2BC/ADEQUATE/INADEQUATE)、DEPT 一致性、价态、分子式、投影与结构化自愈诊断 / Full graph + provenance audit |
+| `build_nmr_walkthrough` | 生成单文件离线 v3.0 Pro HTML：分子↔谱图↔表格双向高亮同步、Δδ 热力图、J-偶合弧、交互积分定标、2D 等高线/十字切片、侦探盲测模式、5 标签离线 NMR Lab（FID/GSD/DNMR/Verify+DP4+/Stereo+多核+DOSY）与期刊实验一键复制栏 |
+| `export_nmr_publication` | 导出 ACS / RSC / Angewandte / Markdown / LaTeX / HTML 期刊实验文本（透明保留 `≈` 标注）、NMRium v4 (`.nmrium`)、零剧透盲测学生考题包（含 SHA-256 答案核验哈希）、NMReDATA、Anki、Marp、LaTeX 讲义或 Web Component |
 
-### v2.0 新增命令行能力 / New v2.0 CLI commands
+### v3.0 Pro Suite 命令行能力 / v3.0 CLI commands
 
 ```bash
-node server.mjs --fetch bmrb bmse000839                         # 直连 BMRB 拉取实测 NMR-STAR 数据与 2D 峰对
-node server.mjs --import spectrum.sdf                          # 导入 NMReDATA / NMR-STAR / JCAMP-DX / Bruker XML / Mnova CSV
-node server.mjs --layout "COc1cc(C=O)ccc1O"                    # SMILES 自动生成 2D 坐标、numAt 与 1-WL 对称分析
-node server.mjs --analyze hoye 1.009,0.997 --mhz 500           # Hoye 递归多重峰 J 反演
-node server.mjs --analyze hrms C6H5Br --adduct "[M+H]+"        # HRMS 精确质量与同位素簇
-node server.mjs --analyze case examples/pulegone.json          # CASE 约束收敛进度与 LSD 脚本生成
-node server.mjs --export nmredata examples/vanillin.json v.sdf # 导出 NMReDATA / anki / marp / tex / webcomponent
-node server.mjs --studio examples/vanillin.json 8787           # 启动本地可视化拖拽微调与实时预览工作台
+node server.mjs --fetch pubchem vanillin                             # 拉取 PubChem / NP-MRD / BMRB / nmrXiv / NMRShiftDB2
+node server.mjs --import spectrum.jdf                                # 直读 JEOL .jdf / Bruker 目录或 1r+fid / Varian / NMRium / NMReDATA / NMR-STAR / JCAMP-DX
+node server.mjs --verify examples/4-fluorobenzoic-acid.json          # 经验 HOSE + Δδ + DP4+ + 模糊 HMBC 综合核验
+node server.mjs --analyze multinucleus_info 19F --j 249.0 --ppm -106.9 # 多核化学位移与 J_CF/J_CP 偶合阶梯查询
+node server.mjs --analyze hoye 1.009,0.997 --mhz 500                 # Hoye 递归多重峰 J 反演
+node server.mjs --analyze hrms C6H5Br --adduct "[M+H]+"              # HRMS 精确质量与同位素簇
+node server.mjs --analyze case examples/pulegone.json                # CASE 约束收敛进度与 LSD 脚本生成
+node server.mjs --export acs examples/vanillin.json exp.txt          # 导出 ACS/RSC/Angewandte/LaTeX/HTML 实验段、NMRium v4、盲测 Quiz 包或 NMReDATA/Anki/Marp/WebComponent
+node server.mjs --studio examples/4-fluorobenzoic-acid.json 8787     # 启动本地 NMR Studio Pro（拖拽导入二进制谱、真 --strict 审计、2D Δδ 热力图、FID/GSD 沙盒）
 ```
 
 <a id="install"></a>
@@ -275,11 +279,13 @@ Browser checks are separate. With `playwright-core` available and `CHROME_PATH` 
 
 | 模块 / Module | 职责 / Responsibility |
 |---|---|
-| [server.mjs](server.mjs) | CLI and MCP transports |
-| [peaks](lib/peaks.mjs) · [validate](lib/validate.mjs) | Text import, field checks and references |
-| [provenance](lib/provenance.mjs) · [chemistry](lib/chemistry.mjs) | Evidence matching and chemistry checks |
-| [build](lib/build.mjs) · [player](lib/player.html) | Assemble the standalone page and control navigation |
-| [plots](lib/plots.js) · [panels](lib/panels.js) · [styles](lib/player.css) | Spectra, structure, tables, transcript and layout |
+| [server.mjs](server.mjs) | CLI, 10 MCP tools (stdio/HTTP) and Studio Pro HTTP API |
+| [peaks](lib/peaks.mjs) · [validate](lib/validate.mjs) | Text import, v3 schema checks, FID provenance guards and references |
+| [provenance](lib/provenance.mjs) · [chemistry](lib/chemistry.mjs) | Evidence matching, multi-nucleus Ξ ratios and graph-theoretic chemistry checks |
+| [dsp](lib/dsp.mjs) · [predictor](lib/predictor.mjs) · [stereo](lib/stereo.mjs) | Offline browser-safe FFT/ACME/ALS/GSD/DNMR, HOSE/Δδ/DP4+/fuzzy-HMBC, NOE/Karplus/multi-nucleus/DOSY engines |
+| [importers](lib/importers.mjs) · [binary-importers](lib/binary-importers.mjs) · [exporters](lib/exporters.mjs) · [journal-exporters](lib/journal-exporters.mjs) | Bruker/Varian/JEOL/NMRium/NMR-STAR/NMReDATA/JCAMP importers, NP-MRD/PubChem/BMRB connectors, ACS/RSC/Angewandte/NMRium/Quiz exporters |
+| [build](lib/build.mjs) · [player](lib/player.html) · [lab](lib/lab.js) · [studio](lib/studio.html) | Offline single-file player bundler, 5-tab interactive NMR Lab and local Studio Pro workbench |
+| [plots](lib/plots.js) · [panels](lib/panels.js) · [styles](lib/player.css) | Spectra, Δδ/NOE molecule overlays, J-arcs, tables, experimental bar, transcript and layout |
 | [Skill](skills/nmr-step-walkthrough/SKILL.md) · [packaging](scripts/pack-skill.mjs) | Teaching instructions and standalone copy |
 
 ## 致谢 / Credits

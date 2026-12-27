@@ -97,8 +97,11 @@ function assignmentTable(sp, on, assigned) {
     const rows = sp.peaks.map(p => {
       const entry = PV.ledger[p.id]?.shift;
       const val = sp.kind === 'ir' ? p.wn : p.mz;
-      return `<tr class="${on.has(p.id) ? 'on' : ''}"><td class="num">${esc(val)}${mark(entry)}</td>
-        <td>${esc(p.adduct || p.note || '—')}</td><td class="as">${bi(assigned[p.id]) || '—'}</td></tr>`;
+      const cls = [on.has(p.id) && !quizMode ? 'on' : '', quizMode && quizSelPeak === p.id ? 'quiz-sel' : '']
+        .filter(Boolean)
+        .join(' ');
+      return `<tr class="${cls}" data-peak-id="${esc(p.id)}" data-sp-id="${esc(sp.id)}"><td class="num">${esc(val)}${mark(entry)}</td>
+        <td>${esc(p.adduct || p.note || '—')}</td><td class="as">${bi(assigned[p.id]) || (quizMode ? '?' : '—')}</td></tr>`;
     });
     return table(cols, rows);
   }
@@ -113,11 +116,14 @@ function assignmentTable(sp, on, assigned) {
     .sort((a, b) => b.ppm - a.ppm)
     .map(p => {
       const entry = PV.ledger[p.id]?.shift;
-      return `<tr class="${on.has(p.id) ? 'on' : ''}">
+      const cls = [on.has(p.id) && !quizMode ? 'on' : '', quizMode && quizSelPeak === p.id ? 'quiz-sel' : '']
+        .filter(Boolean)
+        .join(' ');
+      return `<tr class="${cls}" data-peak-id="${esc(p.id)}" data-sp-id="${esc(sp.id)}">
       <td class="num">${esc(shiftText(p, proton ? 2 : 1))}${mark(entry)}</td>
       <td>${splitting(p)}${p.note ? `<small class="annotation">${tr('原注', 'Source')} ${esc(p.note)}</small>` : ''}</td>
       ${proton ? `<td>${p.nH ? p.nH + 'H' : '—'}</td>` : ''}
-      <td class="as">${bi(assigned[p.id]) || '—'}</td></tr>`;
+      <td class="as">${bi(assigned[p.id]) || (quizMode ? '?' : '—')}</td></tr>`;
     });
   return table(cols, rows);
 }
@@ -133,29 +139,101 @@ function crossTable(sp, on, assigned) {
     cols,
     sp.peaks.map(p => {
       const entry = PV.ledger[p.id]?.shift;
-      return `<tr class="${on.has(p.id) ? 'on' : ''}"><td class="num">${p.x}</td><td class="num">${p.y}</td>
-      <td>${bi(assigned[p.id] || (hidden ? null : p.label)) || '—'}</td><td>${entry ? pick(evidence[entry.status]) + mark(entry) : '—'}</td></tr>`;
+      const cls = on.has(p.id) && !quizMode ? 'on' : '';
+      return `<tr class="${cls}" data-peak-id="${esc(p.id)}" data-sp-id="${esc(sp.id)}"><td class="num">${p.x}</td><td class="num">${p.y}</td>
+      <td>${bi(assigned[p.id] || (hidden || quizMode ? null : p.label)) || '—'}</td><td>${entry ? pick(evidence[entry.status]) + mark(entry) : '—'}</td></tr>`;
     })
   );
+}
+
+/* ---------- Publication Experimental Copy & Interop Export Bar (div-only, zero tbody tr) ---------- */
+function formattedExperimental(style) {
+  if (!NMR_LAB?.journal?.formatExperimentalText) return '';
+  try {
+    const out = NMR_LAB.journal.formatExperimentalText(SPEC, { style, includeSourceNotes: true });
+    return typeof out === 'string' ? out : out?.text || '';
+  } catch {
+    return '';
+  }
+}
+
+function expBarHtml() {
+  if (!NMR_LAB?.journal?.formatExperimentalText || quizMode) return '';
+  const text = formattedExperimental(expStyle);
+  const opts = [
+    ['acs', 'ACS (JACS / JOC)'],
+    ['rsc', 'RSC (Chem. Sci.)'],
+    ['angewandte', 'Angewandte'],
+    ['latex', 'LaTeX'],
+    ['markdown', 'Markdown'],
+    ['html', 'HTML'],
+  ];
+  return `<div class="exp-bar" id="exp-bar">
+    <div class="exp-controls">
+      <label for="exp-style">${tr('发表实验格式', 'Publication format')}</label>
+      <select id="exp-style">${opts
+        .map(([v, l]) => `<option value="${v}"${expStyle === v ? ' selected' : ''}>${l}</option>`)
+        .join('')}</select>
+      <button type="button" id="exp-copy" class="mini-btn">${tr('复制实验文本', 'Copy experimental')}</button>
+      ${NMR_LAB.journal.exportNMRiumJSON ? `<button type="button" id="exp-nmrium" class="mini-btn">${tr('导出 .nmrium', 'Download .nmrium')}</button>` : ''}
+      ${NMR_LAB.journal.exportQuizPack ? `<button type="button" id="exp-quiz" class="mini-btn">${tr('盲测考卷', 'Quiz Pack')}</button>` : ''}
+      <span class="exp-status" id="exp-status">${esc(expCopyMsg)}</span>
+    </div>
+    <pre class="exp-preview" id="exp-preview">${esc(text)}</pre>
+  </div>`;
+}
+
+function copyTextFallback(str) {
+  if (navigator.clipboard?.writeText) {
+    return navigator.clipboard.writeText(str).catch(() => fallbackCopy(str));
+  }
+  return Promise.resolve(fallbackCopy(str));
+}
+function fallbackCopy(str) {
+  const ta = document.createElement('textarea');
+  ta.value = str;
+  ta.setAttribute('readonly', '');
+  ta.style.cssText = 'position:fixed;top:-9999px;left:-9999px;opacity:0';
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    document.execCommand('copy');
+  } catch {}
+  document.body.removeChild(ta);
+}
+function downloadJsonFile(filename, obj) {
+  const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    URL.revokeObjectURL(a.href);
+    a.remove();
+  }, 500);
 }
 
 function tablePanel() {
   const current = steps[i];
   const on = new Set(current.peaks || []),
     assigned = state().assign;
-  const intro = tr(
-    '归属随解题进度更新。点击编号查看来源。',
-    'Assignments follow your progress. Select a number to see its source.'
-  );
+  const intro = quizMode
+    ? tr('侦探模式：点击一行峰，再点击上方分子中的对应原子完成归属。', 'Quiz mode: click a peak row, then click its atom on the structure.')
+    : tr(
+        '归属随解题进度更新。悬停行可联动结构，点击行可查看谱图，点击编号查看来源。',
+        'Assignments follow your progress. Hover a row to link atoms, click a row to inspect its spectrum, or select a number for sources.'
+      );
   const sections = [...SPEC.spectra].sort(
     (a, b) => Number(b.id === current.spectrum) - Number(a.id === current.spectrum)
   );
   return (
     `<h2>${tr('信号归属', 'Signal assignments')}</h2><p class="note">${intro}</p>` +
+    expBarHtml() +
     sections
       .map(
         sp =>
-          `<h3>${esc(spName(sp))} ${sp.kind === '2d' ? '· ppm' : ''}</h3>` +
+          `<h3>${esc(spName(sp))} ${sp.kind === '2d' ? (String(sp.type || '').toUpperCase() === 'DOSY' ? '· ppm / log D' : '· ppm') : ''}</h3>` +
           (sp.kind === '2d' ? crossTable(sp, on, assigned) : assignmentTable(sp, on, assigned))
       )
       .join('') +
@@ -179,12 +257,23 @@ function scriptPanel() {
 }
 function renderPanel(kind, source) {
   cancelAnimationFrame(raf);
+  cancelInteractionRafs();
   cur = null;
-  stage.className = 'stage panel';
+  if (kind !== '#lab') cleanupLabIfNeeded();
+  stage.className = kind === '#lab' ? 'stage panel lab-stage' : 'stage panel';
   stage.removeAttribute('role');
   stage.removeAttribute('aria-label');
+  if (kind === '#lab') {
+    stage.innerHTML = `<div id="lab-root" class="lab-shell"></div>`;
+    stage.scrollTop = 0;
+    refreshStageDomCache();
+    renderLabHost($('#lab-root'));
+    return;
+  }
   stage.innerHTML = kind === '#table' ? tablePanel() : kind === '#sources' ? sourcesHtml() : scriptPanel();
   stage.scrollTop = 0;
+  refreshStageDomCache();
+  if (kind === '#table' && (hoverAtom || hoverPeak)) applyLinkHighlight(hoverAtom, hoverPeak);
   const target = source ? document.getElementById('source-' + source) : stage.querySelector('.script .now');
   if (target) {
     stage.scrollTop = target.getBoundingClientRect().top - stage.getBoundingClientRect().top - 12;

@@ -2,9 +2,9 @@
   "manifest_version": "0.3",
   "name": "nmr-walkthrough",
   "display_name": "NMR Walkthrough",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "description": "Build click-to-advance, bilingual NMR structure-solving walkthroughs from real, sourced data.",
-  "long_description": "Turns a solved NMR/IR/HRMS structure problem into one self-contained HTML page: 1D/2D/IR/HRMS spectra with DEPT phases, J-trees, LTTB real traces, 2nd-order QM B0 field slider, interactive J-ruler, stereobond structure growth, interactive quizzes, chemistry-aware read-aloud and a full provenance ledger. Includes zero-dep importers (NMR-STAR, NMReDATA, JCAMP-DX, Bruker XML, Mnova CSV), live BMRB/nmrXiv/NMRShiftDB2 connectors, SMILES 2D auto-layout, graph-theoretic chemistry verification, Hoye/Fulmer/Karplus/HRMS/CASE utilities, and a local visual Studio.",
+  "long_description": "Turns a solved NMR/IR/HRMS structure problem into one self-contained HTML page with v3.0 Pro Suite capabilities: bidirectional molecule↔spectrum↔table sync, Δδ heatmap, J-coupling arcs, interactive integral calibration, 2D contour/slice crosshairs, Detective Quiz mode, offline 5-tab NMR Lab (FID FFT/ACME/ALS, GSD deconvolution, McConnell-Bloch DNMR, HOSE/DP4+ Verify, Karplus/NOE/Multi-Nucleus/DOSY), and publication experimental copy bar. Includes zero-dep binary & text importers (Bruker TopSpin 1r/fid/acqus/procs/XML, Varian fid/procpar, JEOL .jdf, NMRium .nmrium, NMR-STAR, NMReDATA, JCAMP-DX, Mnova CSV), live BMRB/nmrXiv/NMRShiftDB2/NP-MRD/PubChem connectors, SMILES 2D auto-layout, graph-theoretic chemistry verification, journal/quiz exporters, and local NMR Studio Pro.",
   "author": {
     "name": "Jiasheng Fu",
     "url": "https://github.com/FelixJiashengFu"
@@ -42,11 +42,11 @@
     },
     {
       "name": "import_nmr_file",
-      "description": "Import NMR-STAR (.str), NMReDATA (.sdf), JCAMP-DX (.jdx), Bruker XML or Mnova CSV"
+      "description": "Import NMR-STAR, NMReDATA, JCAMP-DX, Bruker TopSpin 1r/fid/XML, Varian fid/procpar, JEOL .jdf, NMRium .nmrium or Mnova CSV"
     },
     {
       "name": "fetch_nmr_reference",
-      "description": "Fetch real sourced NMR entries directly from BMRB, nmrXiv or NMRShiftDB2"
+      "description": "Fetch real sourced NMR & compound entries directly from BMRB, nmrXiv, NMRShiftDB2, NP-MRD or PubChem"
     },
     {
       "name": "layout_molecule",
@@ -54,15 +54,23 @@
     },
     {
       "name": "analyze_nmr_signals",
-      "description": "Hoye J-deconvolution, Fulmer solvent check, Karplus dihedral, shift increments, HRMS mass, QM spin simulation and CASE progression"
+      "description": "Hoye J-deconvolution, Fulmer solvent check, Karplus, increments, HRMS, QM spin, CASE, FID/GSD/DNMR, HOSE/DP4+, fuzzy HMBC, stereo, DOSY & multi-nucleus utilities"
+    },
+    {
+      "name": "verify_nmr_structure",
+      "description": "Unified Mnova-Verify / ACD-Spectrus style HOSE shift prediction, Δδ heatmap, DP4+ isomer ranking, fuzzy HMBC and stereo audit (predicted/derived tagged)"
     },
     {
       "name": "validate_nmr_walkthrough",
-      "description": "Check sources, provenance ledger, graph-theoretic chemistry (HSQC/COSY/HMBC bond paths, DEPT, symmetry) and structured diagnostics"
+      "description": "Check sources, provenance ledger, FID provenance guards, graph-theoretic chemistry (HSQC/COSY/HMBC/H2BC/ADEQUATE/INADEQUATE, DEPT, symmetry) and structured diagnostics"
     },
     {
       "name": "build_nmr_walkthrough",
-      "description": "Build the offline HTML walkthrough (and optional NMReDATA/Anki/Marp/LaTeX/WebComponent exports)"
+      "description": "Build the offline HTML walkthrough (and optional NMReDATA/NMRium/ACS/RSC/Angewandte/Quiz/Anki/Marp/LaTeX/WebComponent exports)"
+    },
+    {
+      "name": "export_nmr_publication",
+      "description": "Format publication-ready ACS/RSC/Angewandte/Markdown/LaTeX/HTML experimental text or export NMRium v4, blind Quiz packs, NMReDATA, Anki, Marp, LaTeX or Web Component"
     }
   ],
   "compatibility": {

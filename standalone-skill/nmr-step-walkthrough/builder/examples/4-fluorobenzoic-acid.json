@@ -1,0 +1,760 @@
+{
+ "title": {
+  "zh": "由 ^{1}H、^{13}C 与 ^{19}F NMR 推出 C_{7}H_{5}FO_{2} 的结构",
+  "en": "Solving C_{7}H_{5}FO_{2} from ^{1}H, ^{13}C and ^{19}F NMR"
+ },
+ "shortTitle": "C7H5FO2 19F/13C NMR walkthrough",
+ "formula": "C7H5FO2",
+ "prompt": {
+  "zh": "DMSO-d_{6} 中测得 ^{1}H（400 MHz）、^{13}C（101 MHz）与 ^{19}F（376 MHz）谱。推出分子结构，利用 C–F 偶合常数阶梯确定氟与羧基的相对位置，并归属每一个信号。",
+  "en": "^{1}H (400 MHz), ^{13}C (101 MHz) and ^{19}F (376 MHz) NMR in DMSO-d_{6}. Deduce the structure, use the C–F coupling ladder to determine the substitution pattern, and assign every signal."
+ },
+ "note": {
+  "zh": "全部 ^{1}H、^{13}C、^{19}F 化学位移与 J_{CF} 偶合常数均直接取自下方同行评审开放获取文献实测数据（无估计值）；DP4+ 候选异构体位移由程序经验 HOSE 加和法计算（明确标为 predicted）。",
+  "en": "All ^{1}H, ^{13}C, ^{19}F chemical shifts and J_{CF} couplings come verbatim from the peer-reviewed open-access source below (zero estimated values). Candidate isomer shifts for DP4+ comparison are computed via empirical HOSE additivity (tagged predicted)."
+ },
+ "answer": {
+  "zh": "答案：4-氟苯甲酸（对氟苯甲酸）",
+  "en": "Answer: 4-fluorobenzoic acid"
+ },
+ "sources": [
+  {
+   "id": "xu2023",
+   "label": "M. Xu, J. Ou, K. Luo et al. · Molecules 2023, 28(7), 3031 · Compound 3g (400/101/376 MHz, DMSO-d6)",
+   "url": "https://doi.org/10.3390/molecules28073031",
+   "covers": {
+    "zh": "实测（PMC10096038 化合物 3g）：1H NMR (400 MHz, DMSO-d6) δ 13.06 (s, 1H), 8.02–7.98 (m, 2H), 7.34–7.29 (m, 2H); 13C NMR (101 MHz, DMSO-d6) δ 166.9, 165.4 (d, J = 249.0 Hz), 132.7 (d, J = 9.4 Hz), 127.9 (d, J = 2.8 Hz), 116.2 (d, J = 21.9 Hz); 19F NMR (376 MHz, DMSO-d6) δ −106.9。",
+    "en": "Measured (PMC10096038, compound 3g): 1H NMR (400 MHz, DMSO-d6) δ 13.06 (s, 1H), 8.02–7.98 (m, 2H), 7.34–7.29 (m, 2H); 13C NMR (101 MHz, DMSO-d6) δ 166.9, 165.4 (d, J = 249.0 Hz), 132.7 (d, J = 9.4 Hz), 127.9 (d, J = 2.8 Hz), 116.2 (d, J = 21.9 Hz); 19F NMR (376 MHz, DMSO-d6) δ −106.9."
+   }
+  }
+ ],
+ "molecule": {
+  "atoms": [
+   {
+    "id": "C1",
+    "x": -1.0,
+    "y": 0.0,
+    "label": "",
+    "num": "1",
+    "numAt": [
+     12,
+     0
+    ]
+   },
+   {
+    "id": "C2",
+    "x": -0.5,
+    "y": -0.866,
+    "label": "",
+    "num": "2",
+    "numAt": [
+     6,
+     10.4
+    ]
+   },
+   {
+    "id": "C3",
+    "x": 0.5,
+    "y": -0.866,
+    "label": "",
+    "num": "3",
+    "numAt": [
+     -6,
+     10.4
+    ]
+   },
+   {
+    "id": "C4",
+    "x": 1.0,
+    "y": 0.0,
+    "label": "",
+    "num": "4",
+    "numAt": [
+     -12,
+     0
+    ]
+   },
+   {
+    "id": "C5",
+    "x": 0.5,
+    "y": 0.866,
+    "label": "",
+    "num": "5",
+    "numAt": [
+     -6,
+     -10.4
+    ]
+   },
+   {
+    "id": "C6",
+    "x": -0.5,
+    "y": 0.866,
+    "label": "",
+    "num": "6",
+    "numAt": [
+     6,
+     -10.4
+    ]
+   },
+   {
+    "id": "C7",
+    "x": -2.0,
+    "y": 0.0,
+    "label": "COOH",
+    "num": "7",
+    "numBelow": true
+   },
+   {
+    "id": "F4",
+    "x": 2.0,
+    "y": 0.0,
+    "label": "F"
+   }
+  ],
+  "bonds": [
+   {
+    "a": "C1",
+    "b": "C2",
+    "order": 2
+   },
+   {
+    "a": "C2",
+    "b": "C3"
+   },
+   {
+    "a": "C3",
+    "b": "C4",
+    "order": 2
+   },
+   {
+    "a": "C4",
+    "b": "C5"
+   },
+   {
+    "a": "C5",
+    "b": "C6",
+    "order": 2
+   },
+   {
+    "a": "C6",
+    "b": "C1"
+   },
+   {
+    "a": "C1",
+    "b": "C7",
+    "id": "b17"
+   },
+   {
+    "a": "C4",
+    "b": "F4",
+    "id": "b4f"
+   }
+  ]
+ },
+ "candidates": [
+  {
+   "id": "para_4f",
+   "name": {
+    "zh": "4-氟苯甲酸（对位）",
+    "en": "4-fluorobenzoic acid (para)"
+   },
+   "smiles": "O=C(O)c1ccc(F)cc1",
+   "provenance": {
+    "predicted": true,
+    "method": "empirical-HOSE-additivity"
+   },
+   "molecule": {
+    "atoms": [
+     { "id": "C1", "x": -1.0, "y": 0.0, "label": "" },
+     { "id": "C2", "x": -0.5, "y": -0.866, "label": "" },
+     { "id": "C3", "x": 0.5, "y": -0.866, "label": "" },
+     { "id": "C4", "x": 1.0, "y": 0.0, "label": "" },
+     { "id": "C5", "x": 0.5, "y": 0.866, "label": "" },
+     { "id": "C6", "x": -0.5, "y": 0.866, "label": "" },
+     { "id": "C7", "x": -2.0, "y": 0.0, "label": "COOH" },
+     { "id": "F4", "x": 2.0, "y": 0.0, "label": "F" }
+    ],
+    "bonds": [
+     { "a": "C1", "b": "C2", "order": 2 },
+     { "a": "C2", "b": "C3" },
+     { "a": "C3", "b": "C4", "order": 2 },
+     { "a": "C4", "b": "C5" },
+     { "a": "C5", "b": "C6", "order": 2 },
+     { "a": "C6", "b": "C1" },
+     { "a": "C1", "b": "C7" },
+     { "a": "C4", "b": "F4" }
+    ]
+   }
+  },
+  {
+   "id": "meta_3f",
+   "name": {
+    "zh": "3-氟苯甲酸（间位）",
+    "en": "3-fluorobenzoic acid (meta)"
+   },
+   "smiles": "O=C(O)c1cccc(F)c1",
+   "provenance": {
+    "predicted": true,
+    "method": "empirical-HOSE-additivity"
+   },
+   "molecule": {
+    "atoms": [
+     { "id": "C1", "x": -1.0, "y": 0.0, "label": "" },
+     { "id": "C2", "x": -0.5, "y": -0.866, "label": "" },
+     { "id": "C3", "x": 0.5, "y": -0.866, "label": "" },
+     { "id": "C4", "x": 1.0, "y": 0.0, "label": "" },
+     { "id": "C5", "x": 0.5, "y": 0.866, "label": "" },
+     { "id": "C6", "x": -0.5, "y": 0.866, "label": "" },
+     { "id": "C7", "x": -2.0, "y": 0.0, "label": "COOH" },
+     { "id": "F3", "x": 1.0, "y": -1.732, "label": "F" }
+    ],
+    "bonds": [
+     { "a": "C1", "b": "C2", "order": 2 },
+     { "a": "C2", "b": "C3" },
+     { "a": "C3", "b": "C4", "order": 2 },
+     { "a": "C4", "b": "C5" },
+     { "a": "C5", "b": "C6", "order": 2 },
+     { "a": "C6", "b": "C1" },
+     { "a": "C1", "b": "C7" },
+     { "a": "C3", "b": "F3" }
+    ]
+   }
+  },
+  {
+   "id": "ortho_2f",
+   "name": {
+    "zh": "2-氟苯甲酸（邻位）",
+    "en": "2-fluorobenzoic acid (ortho)"
+   },
+   "smiles": "O=C(O)c1ccccc1F",
+   "provenance": {
+    "predicted": true,
+    "method": "empirical-HOSE-additivity"
+   },
+   "molecule": {
+    "atoms": [
+     { "id": "C1", "x": -1.0, "y": 0.0, "label": "" },
+     { "id": "C2", "x": -0.5, "y": -0.866, "label": "" },
+     { "id": "C3", "x": 0.5, "y": -0.866, "label": "" },
+     { "id": "C4", "x": 1.0, "y": 0.0, "label": "" },
+     { "id": "C5", "x": 0.5, "y": 0.866, "label": "" },
+     { "id": "C6", "x": -0.5, "y": 0.866, "label": "" },
+     { "id": "C7", "x": -2.0, "y": 0.0, "label": "COOH" },
+     { "id": "F2", "x": -1.0, "y": -1.732, "label": "F" }
+    ],
+    "bonds": [
+     { "a": "C1", "b": "C2", "order": 2 },
+     { "a": "C2", "b": "C3" },
+     { "a": "C3", "b": "C4", "order": 2 },
+     { "a": "C4", "b": "C5" },
+     { "a": "C5", "b": "C6", "order": 2 },
+     { "a": "C6", "b": "C1" },
+     { "a": "C1", "b": "C7" },
+     { "a": "C2", "b": "F2" }
+    ]
+   }
+  }
+ ],
+ "spectra": [
+  {
+   "id": "h1",
+   "kind": "1d",
+   "nucleus": "1H",
+   "mhz": 400,
+   "solvent": "DMSO-d6",
+   "range": [
+    14.0,
+    6.5
+   ],
+   "peaks": [
+    {
+     "id": "hCOOH",
+     "ppm": 13.06,
+     "mult": "s",
+     "nH": 1,
+     "lw": 3,
+     "atoms": [
+      "C7"
+     ]
+    },
+    {
+     "id": "h26",
+     "span": [
+      8.02,
+      7.98
+     ],
+     "mult": "m",
+     "nH": 2,
+     "atoms": [
+      "C2",
+      "C6"
+     ]
+    },
+    {
+     "id": "h35",
+     "span": [
+      7.34,
+      7.29
+     ],
+     "mult": "m",
+     "nH": 2,
+     "atoms": [
+      "C3",
+      "C5"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c13",
+   "kind": "1d",
+   "nucleus": "13C",
+   "mhz": 101,
+   "solvent": "DMSO-d6",
+   "range": [
+    175,
+    108
+   ],
+   "peaks": [
+    {
+     "id": "c7",
+     "ppm": 166.9,
+     "type": "C",
+     "intensity": 0.5,
+     "atoms": [
+      "C7"
+     ]
+    },
+    {
+     "id": "c4",
+     "ppm": 165.4,
+     "mult": "d",
+     "J": [
+      249.0
+     ],
+     "J_labels": [
+      "1J_CF"
+     ],
+     "type": "C",
+     "intensity": 0.5,
+     "atoms": [
+      "C4"
+     ]
+    },
+    {
+     "id": "c26",
+     "ppm": 132.7,
+     "mult": "d",
+     "J": [
+      9.4
+     ],
+     "J_labels": [
+      "3J_CF"
+     ],
+     "type": "CH",
+     "intensity": 2,
+     "atoms": [
+      "C2",
+      "C6"
+     ]
+    },
+    {
+     "id": "c1",
+     "ppm": 127.9,
+     "mult": "d",
+     "J": [
+      2.8
+     ],
+     "J_labels": [
+      "4J_CF"
+     ],
+     "type": "C",
+     "intensity": 0.5,
+     "atoms": [
+      "C1"
+     ]
+    },
+    {
+     "id": "c35",
+     "ppm": 116.2,
+     "mult": "d",
+     "J": [
+      21.9
+     ],
+     "J_labels": [
+      "2J_CF"
+     ],
+     "type": "CH",
+     "intensity": 2,
+     "atoms": [
+      "C3",
+      "C5"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "f19",
+   "kind": "1d",
+   "nucleus": "19F",
+   "mhz": 376,
+   "solvent": "DMSO-d6",
+   "reference": "CFCl3",
+   "range": [
+    -95,
+    -120
+   ],
+   "peaks": [
+    {
+     "id": "f4",
+     "ppm": -106.9,
+     "mult": "s",
+     "atoms": [
+      "F4"
+     ]
+    }
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "title": {
+    "zh": "分子式与不饱和度（含氟计算）",
+    "en": "Formula and DBE (counting fluorine)"
+   },
+   "text": {
+    "zh": "分子式为 C_{7}H_{5}FO_{2}。计算不饱和度时，单价卤素 F 与 H 等效计入。",
+    "en": "The formula is C_{7}H_{5}FO_{2}. Monovalent fluorine counts like hydrogen in the DBE formula."
+   },
+   "board": [
+    "DBE = C − (H + F)/2 + 1",
+    "DBE = 7 − (5 + 1)/2 + 1 = 5",
+    "5 = 4 (benzene ring) + 1 (C=O)"
+   ],
+   "rule": {
+    "zh": "7 个碳配 5 个不饱和度，优先考虑一个苯环（4）加一个羰基双键（1）。",
+    "en": "Seven carbons with DBE = 5 strongly points to a benzene ring (4) plus one carbonyl double bond (1)."
+   },
+   "so": {
+    "zh": "骨架候选为带两个取代基的苯环，分子内含 1 个氟原子与 2 个氧原子。",
+    "en": "Test a disubstituted benzene ring carrying one fluorine and two oxygens."
+   },
+   "challenge": {
+    "type": "calc-dbe",
+    "target": 5,
+    "hint": {
+     "zh": "记住氟（F）是单价卤素，与氢（H）一起按 (H + F)/2 扣除。",
+     "en": "Remember monovalent F counts alongside H in (H + F)/2."
+    }
+   }
+  },
+  {
+   "title": {
+    "zh": "氢谱入口：δ 13.06 的低场 1H 单峰",
+    "en": "Proton entry signal: downfield 1H singlet at δ 13.06"
+   },
+   "spectrum": "h1",
+   "zoom": [
+    13.8,
+    12.3
+   ],
+   "peaks": [
+    "hCOOH"
+   ],
+   "text": {
+    "zh": "DMSO-d_{6} 氢谱中共有三组信号，积分 1 : 2 : 2 = 5H，恰好等于分子式。最左端 δ 13.06 是尖锐的 1H 单峰。",
+    "en": "The DMSO-d_{6} ^{1}H spectrum shows three groups integrating 1 : 2 : 2 = 5H, matching the formula. At the far left is a 1H singlet at δ 13.06."
+   },
+   "rule": {
+    "zh": "在 DMSO-d_{6} 中，δ 11–13.5 ppm 的 1H 信号是羧酸 –COOH 的典型位置，用去全部 2 个氧原子与第 5 个不饱和度。",
+    "en": "In DMSO-d_{6}, a 1H signal at δ 11–13.5 ppm is diagnostic of a carboxylic acid –COOH, consuming both oxygens and the fifth degree of unsaturation."
+   },
+   "so": {
+    "zh": "确定第一个取代基为 –COOH。",
+    "en": "Identify the first substituent as –COOH."
+   },
+   "check": {
+    "zh": "碳谱里应当在 165–175 ppm 看到一个不裂分的羰基碳信号，稍后核对。",
+    "en": "Confirm in the ^{13}C spectrum by looking for an unsplit carbonyl carbon near 165–175 ppm."
+   },
+   "reveal": {
+    "atoms": [
+     "C7"
+    ]
+   },
+   "atoms": [
+    "C7"
+   ],
+   "assign": {
+    "hCOOH": "COOH"
+   }
+  },
+  {
+   "title": {
+    "zh": "芳香氢 2H + 2H：高对称的对二取代特征",
+    "en": "Aromatic protons 2H + 2H: symmetric para pattern"
+   },
+   "spectrum": "h1",
+   "zoom": [
+    8.4,
+    7.0
+   ],
+   "peaks": [
+    "h26",
+    "h35"
+   ],
+   "ask": {
+    "zh": "四个芳氢只分成两组面积相等的 2H 多重峰（8.02–7.98 与 7.34–7.29）。邻、间、对三种异构体中哪一种具有这样的对称性？",
+    "en": "Four aromatic protons appear as just two equal 2H multiplets (8.02–7.98 and 7.34–7.29). Among ortho, meta and para isomers, which has this symmetry?"
+   },
+   "text": {
+    "zh": "芳香区仅有 δ 8.02–7.98（m, 2H）和 δ 7.34–7.29（m, 2H）两组信号，没有另外两个独立芳氢峰。",
+    "en": "The aromatic region shows only δ 8.02–7.98 (m, 2H) and δ 7.34–7.29 (m, 2H), rather than four distinct 1H signals."
+   },
+   "rule": {
+    "zh": "对二取代苯环存在对称面，使两组相对的芳氢两两化学等价（AA'BB'X 自旋体系，受 ^{19}F 偶合呈现对称多重峰）；邻、间二取代缺乏该对称面，会给出 4 组不等价芳氢。",
+    "en": "A para-disubstituted ring has a mirror plane making opposite CH pairs equivalent (an AA'BB'X spin system further split by ^{19}F into multiplets), whereas ortho and meta isomers lack this symmetry."
+   },
+   "so": {
+    "zh": "两个取代基（–COOH 与 –F）位于苯环的对位（1,4-二取代）。受 –COOH 吸电子去屏蔽影响的 δ 8.02–7.98 归属 H-2/H-6；受 –F 邻位屏蔽影响的 δ 7.34–7.29 归属 H-3/H-5。",
+    "en": "The two substituents (–COOH and –F) are para (1,4-disubstituted). The deshielded 8.02–7.98 multiplet ortho to –COOH is H-2/H-6; the shielded 7.34–7.29 multiplet ortho to –F is H-3/H-5."
+   },
+   "check": {
+    "zh": "因为 ^{1}H–^{19}F 偶合与 AA'BB' 高级裂分叠加，来源只报告了多重峰范围（span），因此我们保留范围不强行拆 J。接下来用 ^{13}C 谱的碳数与 J_{CF} 独立验证对位结构。",
+    "en": "Because ^{1}H–^{19}F couplings overlap with AA'BB' second-order splitting, the source reports ranges (span). Verify the para geometry independently from ^{13}C symmetry and J_{CF} couplings."
+   },
+   "reveal": {
+    "atoms": [
+     "C1",
+     "C2",
+     "C3",
+     "C4",
+     "C5",
+     "C6"
+    ],
+    "bonds": [
+     "b17"
+    ]
+   },
+   "atoms": [
+    "C2",
+    "C3",
+    "C5",
+    "C6"
+   ],
+   "assign": {
+    "h26": "H-2, H-6",
+    "h35": "H-3, H-5"
+   }
+  },
+  {
+   "title": {
+    "zh": "^{19}F NMR：确认单芳基氟环境",
+    "en": "^{19}F NMR: confirming a single aryl fluoride"
+   },
+   "spectrum": "f19",
+   "peaks": [
+    "f4"
+   ],
+   "text": {
+    "zh": "376 MHz ^{19}F NMR 谱在负化学位移区 δ −106.9 ppm 处给出唯一一个信号（以 CFCl_{3} = 0 ppm 参比）。",
+    "en": "The 376 MHz ^{19}F NMR spectrum shows a single resonance in the negative shift region at δ −106.9 ppm (referenced to CFCl_{3} = 0 ppm)."
+   },
+   "rule": {
+    "zh": "^{19}F 核自旋 I = 1/2、天然丰度 100%。直接连在苯环上的芳基氟（Ar–F）典型范围在 −100 至 −130 ppm；对位吸电子基 –COOH 使氟相对氟苯（−113 ppm）向低场移动约 6 ppm。",
+    "en": "^{19}F has spin I = 1/2 and 100% natural abundance. Aryl fluorides (Ar–F) resonate from −100 to −130 ppm; a para electron-withdrawing –COOH shifts ^{19}F downfield by ~6 ppm relative to fluorobenzene (−113 ppm)."
+   },
+   "so": {
+    "zh": "确认分子含单个直接键连苯环的芳基氟 Ar–F，并将在 ^{13}C{^{1}H} 谱中把所有环碳裂分为双峰。",
+    "en": "Confirm a single aryl fluoride Ar–F directly bonded to the ring, which will split ring carbons into doublets even in proton-decoupled ^{13}C{^{1}H} NMR."
+   },
+   "check": {
+    "zh": "常规 ^{13}C{^{1}H} 谱只去耦 ^{1}H 而不去耦 ^{19}F，因此每个碳到氟的键数会直接通过 ^{n}J_{CF} 暴露出来。",
+    "en": "Routine ^{13}C{^{1}H} acquisition decouples protons but not ^{19}F, so every carbon's bond distance to fluorine appears directly in its ^{n}J_{CF} splitting."
+   },
+   "reveal": {
+    "atoms": [
+     "F4"
+    ],
+    "bonds": [
+     "b4f"
+    ]
+   },
+   "atoms": [
+    "F4"
+   ],
+   "assign": {
+    "f4": "4-F"
+   }
+  },
+  {
+   "title": {
+    "zh": "碳谱数碳：7 个碳只出 5 组信号，双峰不是两个碳！",
+    "en": "Carbon count: 5 signals for 7 carbons — doublets are C–F splitting"
+   },
+   "spectrum": "c13",
+   "peaks": [
+    "c7",
+    "c4",
+    "c26",
+    "c1",
+    "c35"
+   ],
+   "text": {
+    "zh": "101 MHz ^{13}C{^{1}H} 谱共有 5 组碳信号：δ 166.9（单峰），以及 165.4、132.7、127.9、116.2 四组双峰。",
+    "en": "The 101 MHz ^{13}C{^{1}H} spectrum contains 5 carbon resonances: a singlet at δ 166.9 and four doublets at 165.4, 132.7, 127.9 and 116.2 ppm."
+   },
+   "rule": {
+    "zh": "对氟苯甲酸含 7 个碳但只有 5 种化学环境（C-2=C-6、C-3=C-5），恰好对应 5 组信号；邻、间位异构体没有对称面，必须出现 7 组碳信号。每组双峰都是同一个碳被 ^{19}F（I = 1/2）裂分所致。",
+    "en": "4-Fluorobenzoic acid has 7 carbons in 5 symmetry-unique orbits (C-2=C-6, C-3=C-5), matching the 5 signals; ortho and meta isomers require 7 signals. Each doublet is one carbon split by ^{19}F (I = 1/2)."
+   },
+   "so": {
+    "zh": "5 组碳信号独立确证对位（1,4-）对称结构；唯一未裂分的 δ 166.9 是距离氟五根键（^{5}J_{CF} ≈ 0 Hz）的羧基碳 C-7。",
+    "en": "Five carbon resonances independently confirm para (1,4-) symmetry. The unsplit singlet at δ 166.9 is the carboxylic acid carbon C-7 (five bonds from F, unresolved ^{5}J_{CF})."
+   },
+   "check": {
+    "zh": "新手常见陷阱：在含氟碳谱里误把一组 ^{1}J_{CF} = 249 Hz（在 101 MHz 下相距 2.47 ppm）的大双峰当成两个独立碳峰！",
+    "en": "Classic trap in fluorinated ^{13}C NMR: mistaking a wide ^{1}J_{CF} = 249 Hz doublet (2.47 ppm wide at 101 MHz) for two separate carbons."
+   },
+   "atoms": [
+    "C7"
+   ],
+   "assign": {
+    "c7": "C-7 (COOH)"
+   }
+  },
+  {
+   "title": {
+    "zh": "^{1}J_{CF} = 249.0 Hz：锁定直接连氟的 C-4",
+    "en": "^{1}J_{CF} = 249.0 Hz: pinning the ipso C–F carbon (C-4)"
+   },
+   "spectrum": "c13",
+   "zoom": [
+    170,
+    162
+   ],
+   "peaks": [
+    "c4"
+   ],
+   "text": {
+    "zh": "δ 165.4 处是一个极宽的双峰，偶合常数高达 J = 249.0 Hz，在 101 MHz 下两根谱线相距近 2.5 ppm。",
+    "en": "The resonance at δ 165.4 is an extraordinarily wide doublet with J = 249.0 Hz — nearly 2.5 ppm between its two lines at 101 MHz."
+   },
+   "rule": {
+    "zh": "芳环碳–氟一键偶合 ^{1}J_{CF} 典型范围为 240–265 Hz，且强电负性氟使 ipso 碳显著去屏蔽至 158–168 ppm。",
+    "en": "One-bond aryl C–F couplings (^{1}J_{CF}) fall cleanly in 240–265 Hz, and fluorine's electronegativity deshields the ipso carbon to 158–168 ppm."
+   },
+   "so": {
+    "zh": "δ 165.4（d, J = 249.0 Hz）唯一归属直接连氟的季碳 C-4。",
+    "en": "Assign δ 165.4 (d, J = 249.0 Hz) unambiguously to the ipso C–F carbon, C-4."
+   },
+   "atoms": [
+    "C4",
+    "F4"
+   ],
+   "assign": {
+    "c4": "C-4"
+   }
+  },
+  {
+   "title": {
+    "zh": "^{2}J_{CF} = 21.9 Hz：识别氟的邻位碳 C-3/C-5",
+    "en": "^{2}J_{CF} = 21.9 Hz: identifying C-3/C-5 ortho to fluorine"
+   },
+   "spectrum": "c13",
+   "zoom": [
+    122,
+    111
+   ],
+   "peaks": [
+    "c35"
+   ],
+   "ask": {
+    "zh": "剩下三个双峰的 J_{CF} 分别是 21.9 Hz、9.4 Hz 和 2.8 Hz。哪个距离氟原子最近（两根键）？",
+    "en": "The remaining three doublets have J_{CF} = 21.9, 9.4 and 2.8 Hz. Which sits closest to fluorine (two bonds away)?"
+   },
+   "text": {
+    "zh": "最高场的芳碳信号位于 δ 116.2，呈现中等宽度的双峰，J = 21.9 Hz。",
+    "en": "The most shielded aromatic carbon lies at δ 116.2 as a doublet with J = 21.9 Hz."
+   },
+   "rule": {
+    "zh": "芳环两键偶合 ^{2}J_{CF} 典型值为 20–24 Hz；同时氟的孤对电子共振给电子效应把邻位芳碳强烈屏蔽约 −13 ppm（从苯的 128.5 移至约 115–116 ppm）。",
+    "en": "Two-bond aryl ^{2}J_{CF} falls in 20–24 Hz, and fluorine's π-donation shields the ortho ring carbons by ~13 ppm (from benzene at 128.5 to ~115–116 ppm)."
+   },
+   "so": {
+    "zh": "位移与偶合常数双重吻合：δ 116.2（d, ^{2}J_{CF} = 21.9 Hz）归属 C-3 与 C-5。",
+    "en": "Both shift and coupling agree: assign δ 116.2 (d, ^{2}J_{CF} = 21.9 Hz) to C-3 and C-5."
+   },
+   "atoms": [
+    "C3",
+    "C5"
+   ],
+   "assign": {
+    "c35": "C-3, C-5"
+   }
+  },
+  {
+   "title": {
+    "zh": "^{3}J_{CF} = 9.4 Hz 与 ^{4}J_{CF} = 2.8 Hz：补全 C-2/C-6 与 C-1",
+    "en": "^{3}J_{CF} = 9.4 Hz and ^{4}J_{CF} = 2.8 Hz: placing C-2/C-6 and C-1"
+   },
+   "spectrum": "c13",
+   "zoom": [
+    136,
+    125
+   ],
+   "peaks": [
+    "c26",
+    "c1"
+   ],
+   "text": {
+    "zh": "中段还有两组双峰：δ 132.7（d, J = 9.4 Hz）与 δ 127.9（d, J = 2.8 Hz）。",
+    "en": "Two doublets remain in the middle of the aromatic region: δ 132.7 (d, J = 9.4 Hz) and δ 127.9 (d, J = 2.8 Hz)."
+   },
+   "board": [
+    "¹J_CF (C-4)   = 249.0 Hz  (1 bond)",
+    "²J_CF (C-3,5) =  21.9 Hz  (2 bonds)",
+    "³J_CF (C-2,6) =   9.4 Hz  (3 bonds)",
+    "⁴J_CF (C-1)   =   2.8 Hz  (4 bonds)"
+   ],
+   "rule": {
+    "zh": "芳环三键偶合 ^{3}J_{CF} 典型范围为 7–11 Hz，四键对位偶合 ^{4}J_{CF} 仅 2–4 Hz。J 值沿 C-4 → C-3/5 → C-2/6 → C-1 严格单调递减。",
+    "en": "Three-bond ^{3}J_{CF} lies in 7–11 Hz, while four-bond para ^{4}J_{CF} is just 2–4 Hz. J_{CF} decreases strictly with bond distance from C-4 to C-1."
+   },
+   "so": {
+    "zh": "δ 132.7（^{3}J_{CF} = 9.4 Hz）归属羧基邻位芳碳 C-2/C-6；δ 127.9（^{4}J_{CF} = 2.8 Hz）归属连着 –COOH 的季碳 C-1。",
+    "en": "Assign δ 132.7 (^{3}J_{CF} = 9.4 Hz) to C-2/C-6 (ortho to –COOH) and δ 127.9 (^{4}J_{CF} = 2.8 Hz) to the quaternary C-1 bearing –COOH."
+   },
+   "atoms": [
+    "C1",
+    "C2",
+    "C6"
+   ],
+   "assign": {
+    "c26": "C-2, C-6",
+    "c1": "C-1"
+   }
+  },
+  {
+   "title": {
+    "zh": "最后核对与多核交叉验证",
+    "en": "Final check and multi-nucleus cross-verification"
+   },
+   "spectrum": "c13",
+   "peaks": [],
+   "final": true,
+   "text": {
+    "zh": "全部 16 项实测参数（3 组 ^{1}H 积分 5H、5 组 ^{13}C 信号与 4 级 J_{CF} 偶合、1 组 ^{19}F 信号及 3 个实测场强）均与 4-氟苯甲酸严丝合缝，无任何估计值。",
+    "en": "All 16 measured entries (3 ^{1}H groups totaling 5H, 5 ^{13}C signals with all four J_{CF} rungs, 1 ^{19}F signal and all three spectrometer frequencies) match 4-fluorobenzoic acid with zero estimated values."
+   },
+   "so": {
+    "zh": "确定结构为 4-氟苯甲酸（C_{7}H_{5}FO_{2}）。打开上方 NMR Lab 的 Verify & DP4+ 标签可查看 4-F / 3-F / 2-F 异构体的经验 HOSE 与 DP4+ 对比。",
+    "en": "The compound is 4-fluorobenzoic acid (C_{7}H_{5}FO_{2}). Open NMR Lab → Verify & DP4+ to inspect the empirical HOSE & DP4+ ranking against the 3-F and 2-F regioisomers."
+   },
+   "check": {
+    "zh": "本例完全不依赖 2D NMR，仅靠 ^{1}H 对称性 + ^{19}F 位移 + ^{13}C 四级 J_{CF} 偶合阶梯即可无歧义确定结构。",
+    "en": "Notice that no 2D NMR was needed: ^{1}H symmetry, ^{19}F shift, and the four-rung ^{13}C–^{19}F coupling ladder establish the para structure unambiguously."
+   }
+  }
+ ]
+}

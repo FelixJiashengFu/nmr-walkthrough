@@ -319,7 +319,7 @@ test('HTTP is stateless, decodes split UTF-8, and rejects remote file writes', a
   const list = { jsonrpc: '2.0', id: 1, method: 'tools/list' };
   assert.equal((await send(list, { Authorization: '' }))[0], 401);
   assert.equal((await send(list, { Origin: 'https://invalid.example' }))[0], 403);
-  assert.equal(JSON.parse((await send(list))[1]).result.tools.length, 8);
+  assert.equal(JSON.parse((await send(list))[1]).result.tools.length, 10);
   const spec = example();
   spec.title = '中文测试';
   const [status, body] = await send(rpc('build_nmr_walkthrough', { spec }));

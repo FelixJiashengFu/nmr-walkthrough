@@ -223,14 +223,21 @@
      "id": "hCHO",
      "ppm": 9.83,
      "mult": "s",
-     "nH": 1
+     "nH": 1,
+     "atoms": [
+      "C7"
+     ]
     },
     {
      "id": "hF",
      "ppm": 7.43,
      "mult": "m",
      "nH": 2,
-     "lw": 9
+     "lw": 9,
+     "atoms": [
+      "C2",
+      "C6"
+     ]
     },
     {
      "id": "hS",
@@ -246,20 +253,29 @@
       8.2
      ],
      "Jest": true,
-     "nH": 1
+     "nH": 1,
+     "atoms": [
+      "C5"
+     ]
     },
     {
      "id": "hOH",
      "ppm": 6.29,
      "mult": "s",
      "nH": 1,
-     "lw": 3
+     "lw": 3,
+     "atoms": [
+      "O4"
+     ]
     },
     {
      "id": "hOMe",
      "ppm": 3.97,
      "mult": "s",
-     "nH": 3
+     "nH": 3,
+     "atoms": [
+      "C8"
+     ]
     }
    ]
   },
@@ -971,6 +987,122 @@
    "check": {
     "zh": "想把 H-2 和 H-6 分开看，可以换溶剂（例如 DMSO-d_{6}）重测。",
     "en": "To see H-2 and H-6 separately, the sample can be re-measured in another solvent such as DMSO-d_{6}."
+   }
+  }
+ ],
+ "candidates": [
+  {
+   "id": "vanillin",
+   "name": {
+    "zh": "香草醛 (4-OH, 3-OCH3)",
+    "en": "Vanillin (4-OH, 3-OCH3)"
+   },
+   "smiles": "COc1cc(C=O)ccc1O",
+   "provenance": {
+    "predicted": true,
+    "method": "empirical-HOSE-additivity"
+   },
+   "molecule": {
+    "atoms": [
+     { "id": "C1", "x": -1.0, "y": 0.0, "label": "" },
+     { "id": "C2", "x": -0.5, "y": -0.866, "label": "" },
+     { "id": "C3", "x": 0.5, "y": -0.866, "label": "" },
+     { "id": "C4", "x": 1.0, "y": 0.0, "label": "" },
+     { "id": "C5", "x": 0.5, "y": 0.866, "label": "" },
+     { "id": "C6", "x": -0.5, "y": 0.866, "label": "" },
+     { "id": "C7", "x": -2.0, "y": 0.0, "label": "CHO" },
+     { "id": "O3", "x": 1.0, "y": -1.732, "label": "O" },
+     { "id": "C8", "x": 2.0, "y": -1.732, "label": "CH3" },
+     { "id": "O4", "x": 2.0, "y": 0.0, "label": "OH" }
+    ],
+    "bonds": [
+     { "a": "C1", "b": "C2", "order": 2 },
+     { "a": "C2", "b": "C3" },
+     { "a": "C3", "b": "C4", "order": 2 },
+     { "a": "C4", "b": "C5" },
+     { "a": "C5", "b": "C6", "order": 2 },
+     { "a": "C6", "b": "C1" },
+     { "a": "C1", "b": "C7" },
+     { "a": "C3", "b": "O3" },
+     { "a": "O3", "b": "C8" },
+     { "a": "C4", "b": "O4" }
+    ]
+   }
+  },
+  {
+   "id": "isovanillin",
+   "name": {
+    "zh": "异香草醛 (3-OH, 4-OCH3)",
+    "en": "Isovanillin (3-OH, 4-OCH3)"
+   },
+   "smiles": "COc1ccc(C=O)cc1O",
+   "provenance": {
+    "predicted": true,
+    "method": "empirical-HOSE-additivity"
+   },
+   "molecule": {
+    "atoms": [
+     { "id": "C1", "x": -1.0, "y": 0.0, "label": "" },
+     { "id": "C2", "x": -0.5, "y": -0.866, "label": "" },
+     { "id": "C3", "x": 0.5, "y": -0.866, "label": "" },
+     { "id": "C4", "x": 1.0, "y": 0.0, "label": "" },
+     { "id": "C5", "x": 0.5, "y": 0.866, "label": "" },
+     { "id": "C6", "x": -0.5, "y": 0.866, "label": "" },
+     { "id": "C7", "x": -2.0, "y": 0.0, "label": "CHO" },
+     { "id": "O3", "x": 1.0, "y": -1.732, "label": "OH" },
+     { "id": "O4", "x": 2.0, "y": 0.0, "label": "O" },
+     { "id": "C8", "x": 2.5, "y": 0.866, "label": "CH3" }
+    ],
+    "bonds": [
+     { "a": "C1", "b": "C2", "order": 2 },
+     { "a": "C2", "b": "C3" },
+     { "a": "C3", "b": "C4", "order": 2 },
+     { "a": "C4", "b": "C5" },
+     { "a": "C5", "b": "C6", "order": 2 },
+     { "a": "C6", "b": "C1" },
+     { "a": "C1", "b": "C7" },
+     { "a": "C3", "b": "O3" },
+     { "a": "C4", "b": "O4" },
+     { "a": "O4", "b": "C8" }
+    ]
+   }
+  },
+  {
+   "id": "orthovanillin",
+   "name": {
+    "zh": "邻香草醛 (2-OH, 3-OCH3)",
+    "en": "o-Vanillin (2-OH, 3-OCH3)"
+   },
+   "smiles": "COc1cccc(C=O)c1O",
+   "provenance": {
+    "predicted": true,
+    "method": "empirical-HOSE-additivity"
+   },
+   "molecule": {
+    "atoms": [
+     { "id": "C1", "x": -1.0, "y": 0.0, "label": "" },
+     { "id": "C2", "x": -0.5, "y": -0.866, "label": "" },
+     { "id": "C3", "x": 0.5, "y": -0.866, "label": "" },
+     { "id": "C4", "x": 1.0, "y": 0.0, "label": "" },
+     { "id": "C5", "x": 0.5, "y": 0.866, "label": "" },
+     { "id": "C6", "x": -0.5, "y": 0.866, "label": "" },
+     { "id": "C7", "x": -2.0, "y": 0.0, "label": "CHO" },
+     { "id": "O2", "x": -1.0, "y": -1.732, "label": "OH" },
+     { "id": "O3", "x": 1.0, "y": -1.732, "label": "O" },
+     { "id": "C8", "x": 2.0, "y": -1.732, "label": "CH3" }
+    ],
+    "bonds": [
+     { "a": "C1", "b": "C2", "order": 2 },
+     { "a": "C2", "b": "C3" },
+     { "a": "C3", "b": "C4", "order": 2 },
+     { "a": "C4", "b": "C5" },
+     { "a": "C5", "b": "C6", "order": 2 },
+     { "a": "C6", "b": "C1" },
+     { "a": "C1", "b": "C7" },
+     { "a": "C2", "b": "O2" },
+     { "a": "C3", "b": "O3" },
+     { "a": "O3", "b": "C8" }
+    ]
    }
   }
  ]

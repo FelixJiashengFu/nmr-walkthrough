@@ -131,7 +131,19 @@
       6.9
      ],
      "nH": 1,
-     "Jest": true
+     "Jest": true,
+     "couplings": [
+      {
+       "to": "hB",
+       "J": 15.5,
+       "label": "³J_trans"
+      },
+      {
+       "to": "hD",
+       "J": 6.9,
+       "label": "³J"
+      }
+     ]
     },
     {
      "id": "hB",
@@ -142,7 +154,19 @@
       1.7
      ],
      "nH": 1,
-     "Jest": true
+     "Jest": true,
+     "couplings": [
+      {
+       "to": "hA",
+       "J": 15.5,
+       "label": "³J_trans"
+      },
+      {
+       "to": "hD",
+       "J": 1.7,
+       "label": "⁴J"
+      }
+     ]
     },
     {
      "id": "hC",
@@ -152,7 +176,14 @@
       7.1
      ],
      "nH": 2,
-     "Jest": true
+     "Jest": true,
+     "couplings": [
+      {
+       "to": "hE",
+       "J": 7.1,
+       "label": "³J"
+      }
+     ]
     },
     {
      "id": "hD",
@@ -163,7 +194,19 @@
       1.7
      ],
      "nH": 3,
-     "Jest": true
+     "Jest": true,
+     "couplings": [
+      {
+       "to": "hA",
+       "J": 6.9,
+       "label": "³J"
+      },
+      {
+       "to": "hB",
+       "J": 1.7,
+       "label": "⁴J"
+      }
+     ]
     },
     {
      "id": "hE",
@@ -173,7 +216,14 @@
       7.1
      ],
      "nH": 3,
-     "Jest": true
+     "Jest": true,
+     "couplings": [
+      {
+       "to": "hC",
+       "J": 7.1,
+       "label": "³J"
+      }
+     ]
     }
    ]
   },
@@ -925,6 +975,74 @@
    "covers": {
     "zh": "实测：HMBC 中 OCH_{2} 的氢与羰基碳和 CH_{3} 碳相关；COSY 的相关。该文另有 HSQC-ME 谱（图 5，60 MHz），但只给了图，没有峰表；本页 HSQC 交叉峰的坐标用的是上面 500 MHz 报告的位移，C-3 那个峰因位移不是实测而标为 *。",
     "en": "Measured: the HMBC correlations from the OCH_{2} protons to the carbonyl carbon and to the CH_{3} carbon; the COSY correlations. It also shows an HSQC-ME spectrum (Figure 5, 60 MHz) as a figure only, with no peak list; the HSQC cross peaks on this page are placed at the 500 MHz shifts of the report above, and the C-3 peak is marked * because its carbon shift is not measured."
+   }
+  }
+ ],
+ "candidates": [
+  {
+   "id": "e_crotonate",
+   "name": {
+    "zh": "(E)-巴豆酸乙酯",
+    "en": "(E)-ethyl crotonate"
+   },
+   "smiles": "C/C=C/C(=O)OCC",
+   "provenance": {
+    "predicted": true,
+    "method": "empirical-HOSE-additivity"
+   },
+   "molecule": {
+    "atoms": [
+     { "id": "C4", "x": 0, "y": 0.5, "label": "CH3" },
+     { "id": "C3", "x": 1, "y": 0, "label": "CH" },
+     { "id": "C2", "x": 2, "y": 0.5, "label": "CH" },
+     { "id": "C1", "x": 3, "y": 0, "label": "C" },
+     { "id": "O1", "x": 3, "y": -1, "label": "O" },
+     { "id": "O2", "x": 4, "y": 0.5, "label": "O" },
+     { "id": "C5", "x": 5, "y": 0, "label": "CH2" },
+     { "id": "C6", "x": 6, "y": 0.5, "label": "CH3" }
+    ],
+    "bonds": [
+     { "a": "C4", "b": "C3" },
+     { "a": "C3", "b": "C2", "order": 2 },
+     { "a": "C2", "b": "C1" },
+     { "a": "C1", "b": "O1", "order": 2 },
+     { "a": "C1", "b": "O2" },
+     { "a": "O2", "b": "C5" },
+     { "a": "C5", "b": "C6" }
+    ]
+   }
+  },
+  {
+   "id": "z_isocrotonate",
+   "name": {
+    "zh": "(Z)-异巴豆酸乙酯",
+    "en": "(Z)-ethyl isocrotonate"
+   },
+   "smiles": "C/C=C\\C(=O)OCC",
+   "provenance": {
+    "predicted": true,
+    "method": "empirical-HOSE-additivity"
+   },
+   "molecule": {
+    "atoms": [
+     { "id": "C4", "x": 0.5, "y": 1.0, "label": "CH3" },
+     { "id": "C3", "x": 1.0, "y": 0.0, "label": "CH" },
+     { "id": "C2", "x": 2.0, "y": 0.0, "label": "CH" },
+     { "id": "C1", "x": 2.5, "y": 1.0, "label": "C" },
+     { "id": "O1", "x": 2.0, "y": 1.866, "label": "O" },
+     { "id": "O2", "x": 3.5, "y": 1.0, "label": "O" },
+     { "id": "C5", "x": 4.0, "y": 0.0, "label": "CH2" },
+     { "id": "C6", "x": 5.0, "y": 0.0, "label": "CH3" }
+    ],
+    "bonds": [
+     { "a": "C4", "b": "C3" },
+     { "a": "C3", "b": "C2", "order": 2 },
+     { "a": "C2", "b": "C1" },
+     { "a": "C1", "b": "O1", "order": 2 },
+     { "a": "C1", "b": "O2" },
+     { "a": "O2", "b": "C5" },
+     { "a": "C5", "b": "C6" }
+    ]
    }
   }
  ]

@@ -5,31 +5,60 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { build } from '../lib/build.mjs';
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE || 'playwright-core');
-const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
+// Overlap Chromium launch with synchronous spec builds to hide cold build latency.
+const browserPromise = chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
 const failures = [];
 const examples = new URL('../examples/', import.meta.url);
 const read = file => JSON.parse(readFileSync(new URL(file, examples), 'utf8'));
-let rendered = 0;
-try {
-  const page = await browser.newPage({ offline: true, reducedMotion: 'reduce' });
+
+const VIEWPORTS = [
+  [320, 680, 'light'],
+  [768, 650, 'dark'],
+  [1024, 768, 'light'],
+  [1440, 900, 'light'],
+];
+
+const builtExamples = readdirSync(examples)
+  .filter(f => f.endsWith('.json'))
+  .sort()
+  .map(file => {
+    const s = read(file);
+    const { html } = build(s, { format: 'standalone', strict: true });
+    const expectedRows = s.spectra.reduce((n, sp) => n + sp.peaks.length, 0);
+    return { file, html, expectedRows };
+  });
+
+const modifiedSample = read('vanillin.json');
+modifiedSample.steps[0].assign = { hD: { zh: '芳氢', en: 'Aromatic proton' } };
+modifiedSample.spectra[0].peaks[0].ppm = 9.812;
+modifiedSample.spectra[0].peaks[3].J = undefined;
+modifiedSample.spectra[0].peaks[3].Jest = undefined;
+const modifiedHtml = build(modifiedSample).html;
+
+const browser = await browserPromise;
+
+function attachGuards(page) {
   page.setDefaultTimeout(5000);
   page.on('pageerror', err => failures.push(err.message));
   page.on('console', m => {
     if (m.type() === 'error') failures.push(m.text());
   });
   page.on('request', req => failures.push('unexpected request ' + req.url()));
-  for (const file of readdirSync(examples).filter(f => f.endsWith('.json'))) {
-    const s = read(file);
-    const { html } = build(s, { format: 'standalone', strict: true });
-    for (const [width, height] of [
-      [320, 680],
-      [768, 650],
-      [1024, 768],
-      [1440, 900],
-    ]) {
-      await page.setViewportSize({ width, height });
-      await page.emulateMedia({ colorScheme: width === 768 ? 'dark' : 'light' });
-      await page.setContent(html);
+}
+
+async function runViewportWorker([width, height, colorScheme], runKeyboardTest) {
+  const context = await browser.newContext({
+    offline: true,
+    reducedMotion: 'reduce',
+    viewport: { width, height },
+    colorScheme,
+  });
+  let rendered = 0;
+  try {
+    const page = await context.newPage();
+    attachGuards(page);
+    for (const { file, html, expectedRows } of builtExamples) {
+      await page.setContent(html, { waitUntil: 'domcontentloaded' });
       const report = await page.evaluate(() => {
         const $ = selector => document.querySelector(selector);
         const errors = [];
@@ -81,31 +110,39 @@ try {
       });
       rendered += report.steps;
       assert.deepEqual(report.errors, [], file + ' at ' + width + 'px: ' + report.errors.join(', '));
-      assert.equal(
-        report.rows,
-        s.spectra.reduce((n, sp) => n + sp.peaks.length, 0)
-      );
+      assert.equal(report.rows, expectedRows);
     }
+    if (runKeyboardTest) {
+      await page.evaluate(() => {
+        try {
+          localStorage.clear();
+        } catch {}
+      });
+      await page.setContent(modifiedHtml, { waitUntil: 'domcontentloaded' });
+      assert.ok(await page.locator('#prov.bad').count());
+      await page.locator('#lang-en').click();
+      await page.locator('[data-sp="#table"]').click();
+      assert.match(await page.locator('#stage').innerText(), /Aromatic proton/);
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('ArrowRight');
+      assert.equal(await page.locator('.dots .now').getAttribute('data-index'), '1');
+      await page.keyboard.press('ArrowRight');
+      assert.ok(await page.locator('.question').count());
+      await page.locator('#stage').press('Enter');
+      assert.equal(await page.locator('.question').count(), 0);
+      await page.locator('#prev').click();
+      assert.equal(await page.locator('.dots .now').getAttribute('data-index'), '1');
+    }
+    return rendered;
+  } finally {
+    await context.close();
   }
-  const sample = read('vanillin.json');
-  sample.steps[0].assign = { hD: { zh: '芳氢', en: 'Aromatic proton' } };
-  sample.spectra[0].peaks[0].ppm = 9.812;
-  sample.spectra[0].peaks[3].J = undefined;
-  sample.spectra[0].peaks[3].Jest = undefined;
-  await page.setContent(build(sample).html);
-  assert.ok(await page.locator('#prov.bad').count());
-  await page.locator('#lang-en').click();
-  await page.locator('[data-sp="#table"]').click();
-  assert.match(await page.locator('#stage').innerText(), /Aromatic proton/);
-  await page.keyboard.press('Escape');
-  await page.keyboard.press('ArrowRight');
-  assert.equal(await page.locator('.dots .now').getAttribute('data-index'), '1');
-  await page.keyboard.press('ArrowRight');
-  assert.ok(await page.locator('.question').count());
-  await page.locator('#stage').press('Enter');
-  assert.equal(await page.locator('.question').count(), 0);
-  await page.locator('#prev').click();
-  assert.equal(await page.locator('.dots .now').getAttribute('data-index'), '1');
+}
+
+try {
+  // 4 isolated Playwright contexts (1 per viewport, warm V8 renderer reuse across all 7 examples).
+  const counts = await Promise.all(VIEWPORTS.map((vp, idx) => runViewportWorker(vp, idx === VIEWPORTS.length - 1)));
+  const rendered = counts.reduce((a, b) => a + b, 0);
   assert.deepEqual(failures, []);
   console.log(`OK · ${rendered} step views, four widths, languages, sources, keyboard and offline operation`);
 } finally {

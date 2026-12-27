@@ -3,6 +3,6 @@
   "description": "NMR step-by-step walkthrough builder: MCP server and skill.",
   "owner": { "name": "Jiasheng Fu" },
   "plugins": [
-    { "name": "nmr-walkthrough", "source": "./", "description": "Click-to-advance bilingual NMR walkthroughs from real, sourced data." }
+    { "name": "nmr-walkthrough", "source": "./", "version": "3.0.0", "description": "Click-to-advance bilingual NMR walkthroughs and Pro Suite from real, sourced data." }
   ]
 }

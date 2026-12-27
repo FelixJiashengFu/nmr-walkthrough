@@ -1,187 +1,3174 @@
 <!doctype html>
-<html lang="zh">
+<html lang="zh" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>NMR Walkthrough Studio</title>
+    <title>NMR Studio Pro — Interactive Spectroscopy Workbench</title>
     <style>
       :root {
-        --bg: #0f1722;
-        --panel: #162130;
-        --line: #27384d;
-        --ink: #eaf1f8;
-        --muted: #93a7be;
-        --accent: #6aa9ff;
-        --ok: #55d6b0;
-        --warn: #ff7fab;
+        --bg: #0b111a;
+        --panel: #111927;
+        --panel-2: #162133;
+        --surface: #0d1522;
+        --line: #233247;
+        --line-soft: #1b283a;
+        --ink: #e8f0fa;
+        --muted: #8ea2bc;
+        --accent: #60a5fa;
+        --accent-ink: #071220;
+        --ok: #34d399;
+        --warn: #fbbf24;
+        --err: #f87171;
+        --violet: #a78bfa;
+        --cyan: #38bdf8;
+        --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
         --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-        --sans: system-ui, -apple-system, 'PingFang SC', 'Segoe UI', sans-serif;
+        --sans: system-ui, -apple-system, 'PingFang SC', 'Segoe UI', Roboto, sans-serif;
+      }
+      html[data-theme='light'] {
+        --bg: #f3f6fa;
+        --panel: #ffffff;
+        --panel-2: #f7f9fc;
+        --surface: #fbfcfe;
+        --line: #d4deea;
+        --line-soft: #e6edf5;
+        --ink: #0f172a;
+        --muted: #52647d;
+        --accent: #2563eb;
+        --accent-ink: #ffffff;
+        --ok: #059669;
+        --warn: #d97706;
+        --err: #dc2626;
+        --violet: #7c3aed;
+        --cyan: #0284c7;
+        --shadow: 0 6px 20px rgba(15, 23, 42, 0.1);
       }
       * { box-sizing: border-box; }
-      body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 var(--sans); height: 100vh; display: flex; flex-direction: column; }
-      header { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
-      header h1 { font-size: 15px; margin: 0; margin-right: auto; }
-      button, input, select { font: inherit; color: var(--ink); background: #0d1520; border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; }
-      button { cursor: pointer; font-weight: 600; }
-      button.primary { background: var(--accent); color: #0b1420; border-color: var(--accent); }
-      .pill { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
-      .pill.ok { background: rgba(85, 214, 176, 0.16); color: var(--ok); }
-      .pill.bad { background: rgba(255, 127, 171, 0.16); color: var(--warn); }
-      main { flex: 1; display: grid; grid-template-columns: 390px minmax(0, 1fr); min-height: 0; }
-      .left { display: flex; flex-direction: column; border-right: 1px solid var(--line); min-height: 0; }
-      .mol-pad { height: 220px; border-bottom: 1px solid var(--line); position: relative; background: #0c131d; }
-      .mol-pad svg { width: 100%; height: 100%; display: block; }
-      .mol-hint { position: absolute; left: 8px; bottom: 6px; font-size: 11px; color: var(--muted); pointer-events: none; }
-      .bar { display: flex; gap: 6px; padding: 8px; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
-      textarea { flex: 1; width: 100%; resize: none; border: 0; background: #0b111a; color: #dbe7f5; font: 12px/1.55 var(--mono); padding: 10px; outline: none; }
-      .diag { max-height: 120px; overflow: auto; padding: 6px 10px; border-top: 1px solid var(--line); font: 12px/1.45 var(--mono); background: #121b28; }
-      .diag .err { color: var(--warn); }
-      .diag .wrn { color: #f2a650; }
-      iframe { width: 100%; height: 100%; border: 0; background: #fff; }
+      html, body { height: 100%; margin: 0; overflow: hidden; }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font: 13px/1.45 var(--sans);
+        display: flex;
+        flex-direction: column;
+      }
+      /* Top Command Bar */
+      header.topbar {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 12px;
+        background: var(--panel);
+        border-bottom: 1px solid var(--line);
+        flex-wrap: wrap;
+        z-index: 20;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin-right: 4px;
+      }
+      .brand-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+        background: linear-gradient(135deg, var(--accent), var(--ok));
+        flex: none;
+      }
+      .brand h1 {
+        font-size: 14px;
+        font-weight: 700;
+        margin: 0;
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+      }
+      .brand .ver {
+        font: 600 10px/1 var(--mono);
+        padding: 2px 5px;
+        border-radius: 4px;
+        background: rgba(96, 165, 250, 0.15);
+        color: var(--accent);
+        border: 1px solid rgba(96, 165, 250, 0.25);
+      }
+      .spacer { flex: 1 1 8px; }
+      .ctl-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      button, input, select {
+        font: inherit;
+        color: var(--ink);
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 4px 8px;
+        height: 28px;
+        outline: none;
+        transition: border-color 0.15s, background 0.15s, opacity 0.15s;
+      }
+      button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.22);
+      }
+      button {
+        cursor: pointer;
+        font-weight: 600;
+        white-space: nowrap;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      button:hover:not(:disabled) { border-color: var(--accent); }
+      button:disabled { opacity: 0.48; cursor: not-allowed; }
+      button.primary {
+        background: var(--accent);
+        color: var(--accent-ink);
+        border-color: var(--accent);
+      }
+      button.primary:hover:not(:disabled) { filter: brightness(1.08); }
+      button.ok-btn {
+        background: rgba(52, 211, 153, 0.14);
+        color: var(--ok);
+        border-color: rgba(52, 211, 153, 0.35);
+      }
+      button.ghost { background: transparent; border-color: transparent; }
+      button.ghost:hover { background: var(--panel-2); border-color: var(--line); }
+      button.sm, select.sm, input.sm { height: 24px; padding: 2px 7px; font-size: 12px; }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .pill.ok { background: rgba(52, 211, 153, 0.16); color: var(--ok); border: 1px solid rgba(52, 211, 153, 0.3); }
+      .pill.warn { background: rgba(251, 191, 36, 0.16); color: var(--warn); border: 1px solid rgba(251, 191, 36, 0.32); }
+      .pill.bad { background: rgba(248, 113, 113, 0.16); color: var(--err); border: 1px solid rgba(248, 113, 113, 0.32); }
+      .pill.info { background: rgba(96, 165, 250, 0.16); color: var(--accent); border: 1px solid rgba(96, 165, 250, 0.3); }
+      .pill.prov { background: rgba(167, 139, 250, 0.15); color: var(--violet); border: 1px solid rgba(167, 139, 250, 0.32); }
+
+      /* Notification Banner */
+      #banner {
+        display: none;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 12px;
+        font-size: 12px;
+        border-bottom: 1px solid var(--line);
+      }
+      #banner.show { display: flex; }
+      #banner.error { background: rgba(248, 113, 113, 0.14); color: var(--err); }
+      #banner.warn { background: rgba(251, 191, 36, 0.14); color: var(--warn); }
+      #banner.ok { background: rgba(52, 211, 153, 0.14); color: var(--ok); }
+      #banner.info { background: rgba(96, 165, 250, 0.14); color: var(--accent); }
+      #banner .msg { flex: 1; word-break: break-word; }
+
+      /* Main Split Workspace */
+      main.workspace {
+        flex: 1;
+        display: grid;
+        grid-template-columns: var(--left-w, 500px) 4px minmax(0, 1fr);
+        min-height: 0;
+        overflow: hidden;
+      }
+      .resizer {
+        background: var(--line);
+        cursor: col-resize;
+        transition: background 0.15s;
+      }
+      .resizer:hover, .resizer.dragging { background: var(--accent); }
+
+      /* Left Workbench */
+      section.workbench {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        min-width: 0;
+        background: var(--panel);
+        overflow: hidden;
+      }
+
+      /* Compact Universal Ingest & Fetch Strip */
+      .ingest-strip {
+        border-bottom: 1px solid var(--line);
+        background: var(--panel-2);
+        padding: 6px 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        flex: none;
+      }
+      .dropzone {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 5px 9px;
+        border: 1.5px dashed var(--line);
+        border-radius: 7px;
+        background: var(--surface);
+        cursor: pointer;
+        transition: border-color 0.15s, background 0.15s;
+        min-height: 32px;
+      }
+      .dropzone:hover, .dropzone.dragover {
+        border-color: var(--accent);
+        background: rgba(96, 165, 250, 0.1);
+      }
+      .dropzone .dz-text {
+        flex: 1;
+        font-size: 11.5px;
+        color: var(--muted);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .dropzone .dz-text strong { color: var(--ink); }
+      .fetch-row {
+        display: flex;
+        gap: 5px;
+        align-items: center;
+      }
+      .fetch-row select { width: 116px; flex: none; }
+      .fetch-row input { flex: 1; min-width: 0; }
+      .ingest-card {
+        display: none;
+        padding: 7px 9px;
+        border-radius: 7px;
+        border: 1px solid var(--line);
+        background: var(--panel);
+        font-size: 12px;
+        gap: 6px;
+        flex-direction: column;
+      }
+      .ingest-card.show { display: flex; }
+      .ingest-card .ic-head {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .ingest-card .ic-meta {
+        font: 11px/1.4 var(--mono);
+        color: var(--muted);
+        word-break: break-word;
+      }
+      .ingest-card .ic-actions {
+        display: flex;
+        gap: 5px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+
+      /* 4-Tab Bar */
+      .tabs {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        border-bottom: 1px solid var(--line);
+        background: var(--panel);
+        flex: none;
+      }
+      .tab-btn {
+        height: 34px;
+        border: 0;
+        border-radius: 0;
+        border-bottom: 2px solid transparent;
+        background: transparent;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 650;
+        justify-content: center;
+        padding: 0 4px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .tab-btn:hover { color: var(--ink); background: var(--panel-2); }
+      .tab-btn.active {
+        color: var(--accent);
+        border-bottom-color: var(--accent);
+        background: var(--surface);
+      }
+
+      /* Tab Panels */
+      .tab-panel {
+        display: none;
+        flex: 1;
+        flex-direction: column;
+        min-height: 0;
+        overflow: hidden;
+      }
+      .tab-panel.active { display: flex; }
+      .subbar {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        padding: 6px 8px;
+        border-bottom: 1px solid var(--line);
+        background: var(--panel-2);
+        flex-wrap: wrap;
+        flex: none;
+      }
+      .scroll-body {
+        flex: 1;
+        overflow: auto;
+        padding: 8px 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        min-height: 0;
+      }
+
+      /* Tab 1: JSON Editor & Strict Audit */
+      .editor-wrap {
+        flex: 1 1 56%;
+        display: flex;
+        flex-direction: column;
+        min-height: 150px;
+        position: relative;
+      }
+      textarea#editor {
+        flex: 1;
+        width: 100%;
+        resize: none;
+        border: 0;
+        background: var(--surface);
+        color: var(--ink);
+        font: 12px/1.5 var(--mono);
+        padding: 8px 10px;
+        outline: none;
+        tab-size: 2;
+      }
+      .editor-foot {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 3px 10px;
+        font: 11px/1.3 var(--mono);
+        color: var(--muted);
+        background: var(--panel-2);
+        border-top: 1px solid var(--line-soft);
+      }
+      .audit-pane {
+        flex: 0 1 44%;
+        min-height: 130px;
+        max-height: 48%;
+        overflow: auto;
+        border-top: 1px solid var(--line);
+        background: var(--panel);
+        padding: 8px 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .card {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel-2);
+        padding: 8px 10px;
+      }
+      .card-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        font-size: 11.5px;
+        font-weight: 700;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        margin-bottom: 6px;
+      }
+      .chip-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+      .chip {
+        font: 600 11px/1.2 var(--mono);
+        padding: 2px 6px;
+        border-radius: 5px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        color: var(--ink);
+      }
+      .chip.ok { border-color: rgba(52, 211, 153, 0.35); color: var(--ok); }
+      .chip.warn { border-color: rgba(251, 191, 36, 0.35); color: var(--warn); }
+      .chip.bad { border-color: rgba(248, 113, 113, 0.4); color: var(--err); }
+      .chip.info { border-color: rgba(96, 165, 250, 0.35); color: var(--accent); }
+
+      /* 4-axis Difficulty Bars */
+      .diff-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 5px 10px;
+        margin-top: 4px;
+      }
+      .bar-item { display: flex; flex-direction: column; gap: 2px; font-size: 11px; }
+      .bar-item .bi-top { display: flex; justify-content: space-between; color: var(--muted); }
+      .bar-track {
+        height: 6px;
+        border-radius: 99px;
+        background: var(--surface);
+        border: 1px solid var(--line-soft);
+        overflow: hidden;
+      }
+      .bar-fill { height: 100%; border-radius: 99px; background: var(--accent); transition: width 0.25s; }
+
+      /* Clickable Diagnostics */
+      .diag-list { display: flex; flex-direction: column; gap: 4px; }
+      .diag-item {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 5px 8px;
+        border-radius: 6px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        cursor: pointer;
+        text-align: left;
+        font: 11.5px/1.4 var(--mono);
+        height: auto;
+        white-space: normal;
+      }
+      .diag-item:hover { border-color: var(--accent); }
+      .diag-item.error { border-left: 3px solid var(--err); }
+      .diag-item.warn { border-left: 3px solid var(--warn); }
+      .diag-item .di-head { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+      .diag-item .di-ptr { color: var(--accent); font-weight: 700; }
+      .diag-item .di-code { color: var(--muted); font-size: 10.5px; }
+      .diag-item .di-msg { color: var(--ink); font-family: var(--sans); }
+      .diag-item .di-hint { color: var(--muted); font-size: 11px; font-family: var(--sans); }
+
+      /* Tab 2: 2D Molecule & Heatmap */
+      .mol-stage {
+        flex: 1;
+        position: relative;
+        min-height: 260px;
+        background:
+          radial-gradient(circle at 1px 1px, var(--line-soft) 1px, transparent 0) 0 0 / 20px 20px,
+          var(--surface);
+        overflow: hidden;
+      }
+      #mol-svg { width: 100%; height: 100%; display: block; user-select: none; touch-action: none; }
+      .mol-tip {
+        position: absolute;
+        pointer-events: none;
+        display: none;
+        max-width: 260px;
+        padding: 6px 8px;
+        border-radius: 7px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        box-shadow: var(--shadow);
+        font-size: 11.5px;
+        z-index: 15;
+      }
+      .mol-tip.show { display: block; }
+      .mol-tip .mt-id { font-weight: 700; color: var(--accent); }
+      .mol-tip .mt-hose { font: 10.5px/1.3 var(--mono); color: var(--muted); word-break: break-all; margin-top: 3px; }
+      .mol-legend {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 10px;
+        border-top: 1px solid var(--line);
+        background: var(--panel-2);
+        font-size: 11.5px;
+        color: var(--muted);
+        flex-wrap: wrap;
+      }
+      .swatch { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 3px; vertical-align: middle; }
+
+      /* Tab 3: Verify & DP4+ */
+      .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .kpi-card {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 8px 10px;
+        background: var(--panel-2);
+      }
+      .kpi-card h4 { margin: 0 0 6px; font-size: 12px; display: flex; justify-content: space-between; align-items: center; }
+      .kpi-nums {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 4px;
+      }
+      .kpi-cell { background: var(--surface); border-radius: 5px; padding: 4px 6px; }
+      .kpi-cell .kl { font-size: 10px; color: var(--muted); }
+      .kpi-cell .kv { font: 700 12.5px/1.2 var(--mono); color: var(--ink); }
+      .dp4-row {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        padding: 6px 8px;
+        border-radius: 6px;
+        background: var(--surface);
+        border: 1px solid var(--line-soft);
+      }
+      .dp4-row.winner { border-color: rgba(52, 211, 153, 0.5); }
+      .dp4-head { display: flex; justify-content: space-between; gap: 6px; align-items: center; font-weight: 650; }
+      .dp4-sub { font: 11px/1.3 var(--mono); color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px; }
+      .delta-row {
+        display: grid;
+        grid-template-columns: 42px 88px 1fr 48px;
+        gap: 6px;
+        align-items: center;
+        padding: 4px 6px;
+        border-radius: 5px;
+        background: var(--surface);
+        font: 11px/1.3 var(--mono);
+        cursor: pointer;
+      }
+      .delta-row:hover { outline: 1px solid var(--accent); }
+      .delta-hose { grid-column: 1 / -1; color: var(--muted); font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .delta-bar-wrap { height: 7px; background: var(--panel-2); border-radius: 99px; overflow: hidden; }
+      .delta-bar { height: 100%; border-radius: 99px; }
+
+      /* Tab 4: FID, GSD & DNMR Workbench */
+      .seg-pills {
+        display: inline-flex;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        padding: 2px;
+        gap: 2px;
+      }
+      .seg-pill {
+        height: 23px;
+        border: 0;
+        border-radius: 5px;
+        background: transparent;
+        color: var(--muted);
+        font-size: 11.5px;
+        padding: 0 8px;
+      }
+      .seg-pill.active { background: var(--accent); color: var(--accent-ink); }
+      .ctl-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px 10px;
+      }
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        font-size: 11.5px;
+      }
+      .field label {
+        display: flex;
+        justify-content: space-between;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .field input[type='range'] {
+        width: 100%;
+        height: 18px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        accent-color: var(--accent);
+      }
+      .check-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+        font-size: 12px;
+      }
+      .check-row label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+      .check-row input[type='checkbox'] { width: 14px; height: 14px; padding: 0; accent-color: var(--accent); }
+      .svg-box {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--surface);
+        padding: 6px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .svg-box .sb-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 11px;
+        color: var(--muted);
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .svg-box svg { width: 100%; display: block; }
+      .comp-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+        gap: 5px;
+      }
+      .comp-card {
+        border: 1px solid var(--line-soft);
+        border-radius: 6px;
+        background: var(--surface);
+        padding: 5px 7px;
+        font: 11px/1.35 var(--mono);
+      }
+
+      /* Right Live Player Preview */
+      section.preview-pane {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        min-width: 0;
+        background: var(--bg);
+      }
+      .preview-bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 5px 10px;
+        background: var(--panel);
+        border-bottom: 1px solid var(--line);
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .preview-bar .pv-file {
+        font-family: var(--mono);
+        color: var(--ink);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        flex: 1;
+      }
+      iframe#preview {
+        flex: 1;
+        width: 100%;
+        border: 0;
+        background: #ffffff;
+      }
+
+      /* Responsive Narrow Viewports */
+      @media (max-width: 960px) {
+        html, body { overflow: auto; }
+        main.workspace {
+          grid-template-columns: 1fr;
+          grid-template-rows: minmax(520px, auto) 0 minmax(480px, 70vh);
+          overflow: visible;
+        }
+        .resizer { display: none; }
+      }
     </style>
   </head>
   <body>
-    <header>
-      <h1>NMR Walkthrough Studio · 本地可视化工作台</h1>
-      <span id="status" class="pill ok">就绪</span>
-      <input id="smiles" placeholder="SMILES 生成 2D 布局，如 Cc1ccc(C=O)cc1O" style="width: 240px" />
-      <button id="btn-layout">SMILES→2D</button>
-      <button id="btn-save" class="primary">保存 JSON</button>
-      <select id="exp-fmt">
-        <option value="html">导出离线 HTML</option>
-        <option value="nmredata">导出 NMReDATA (.sdf)</option>
-        <option value="anki">导出 Anki (.tsv)</option>
-        <option value="marp">导出 Marp (.md)</option>
-        <option value="tex">导出 LaTeX (.tex)</option>
-      </select>
-      <button id="btn-export">导出</button>
-    </header>
-    <main>
-      <section class="left">
-        <div class="mol-pad">
-          <svg id="mol-svg" viewBox="-4 -3 8 6"></svg>
-          <div class="mol-hint">拖动原子实时调整 (x, y) 坐标</div>
-        </div>
-        <div class="bar">
-          <button id="btn-audit">立即校验 (--strict)</button>
-          <button id="btn-refresh">刷新预览</button>
-        </div>
-        <textarea id="editor" spellcheck="false"></textarea>
-        <div class="diag" id="diag">等待加载…</div>
-      </section>
-      <iframe id="preview" title="Live Preview"></iframe>
-    </main>
-    <script>
-      const ed = document.getElementById('editor');
-      const diag = document.getElementById('diag');
-      const st = document.getElementById('status');
-      const frame = document.getElementById('preview');
-      const molSvg = document.getElementById('mol-svg');
-      let spec = null, dragId = null;
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <h1>NMR Studio Pro</h1>
+        <span class="ver">v3.0</span>
+      </div>
+      <span id="status" class="pill ok" aria-live="polite">就绪</span>
 
-      async function api(path, body) {
-        const res = await fetch(path, body !== undefined ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {});
-        return res.json();
-      }
-      function drawEditorMol() {
-        const m = spec?.molecule;
-        if (!m?.atoms?.length) { molSvg.innerHTML = ''; return; }
-        const xs = m.atoms.map(a => a.x), ys = m.atoms.map(a => a.y);
-        const minX = Math.min(...xs) - 1.2, maxX = Math.max(...xs) + 1.2;
-        const minY = Math.min(...ys) - 1.2, maxY = Math.max(...ys) + 1.2;
-        molSvg.setAttribute('viewBox', `${minX} ${minY} ${maxX - minX || 4} ${maxY - minY || 4}`);
-        const byId = Object.fromEntries(m.atoms.map(a => [a.id, a]));
-        let o = '';
-        for (const b of m.bonds || []) {
-          const a = byId[b.a], c = byId[b.b];
-          if (!a || !c) continue;
-          o += `<line x1="${a.x}" y1="${a.y}" x2="${c.x}" y2="${c.y}" stroke="#7f95b0" stroke-width="0.09"/>`;
+      <div class="ctl-group">
+        <select id="ex-select" aria-label="Load example walkthrough" style="max-width: 175px">
+          <option value="">示例加载中…</option>
+        </select>
+        <button id="btn-save" class="sm" data-i18n="save">保存 JSON</button>
+        <button id="btn-strict" class="primary sm" data-i18n="strictBtn">严格审计 (--strict)</button>
+      </div>
+
+      <span class="spacer"></span>
+
+      <div class="ctl-group">
+        <select id="exp-fmt" aria-label="Export format" style="max-width: 170px">
+          <option value="html">HTML · 离线交互页</option>
+          <option value="nmredata">NMReDATA (.sdf)</option>
+          <option value="nmrium">NMRium (.nmrium)</option>
+          <option value="acs">ACS Experimental</option>
+          <option value="rsc">RSC Experimental</option>
+          <option value="angewandte">Angewandte Exp.</option>
+          <option value="markdown">Markdown Exp. (.md)</option>
+          <option value="latex">LaTeX Exp. (.tex)</option>
+          <option value="html-exp">HTML Experimental</option>
+          <option value="quiz">Blind Quiz Pack (.json)</option>
+          <option value="anki">Anki Cards (.tsv)</option>
+          <option value="marp">Marp Slides (.md)</option>
+          <option value="tex">LaTeX Walkthrough (.tex)</option>
+          <option value="webcomponent">Web Component (.js)</option>
+        </select>
+        <button id="btn-export" class="sm" data-i18n="export">导出</button>
+      </div>
+
+      <div class="ctl-group">
+        <select id="copy-style" aria-label="Experimental copy style" class="sm">
+          <option value="acs">ACS</option>
+          <option value="rsc">RSC</option>
+        </select>
+        <button id="btn-copy-exp" class="ok-btn sm" data-i18n="copyExp">复制实验段</button>
+      </div>
+
+      <div class="ctl-group">
+        <button id="btn-lang" class="sm" aria-label="Toggle language">EN</button>
+        <button id="btn-theme" class="sm" aria-label="Toggle dark or light theme">☀</button>
+      </div>
+    </header>
+
+    <div id="banner" role="alert" aria-live="assertive">
+      <span class="msg" id="banner-msg"></span>
+      <button class="ghost sm" id="banner-close" aria-label="Dismiss notification">✕</button>
+    </div>
+
+    <main class="workspace" id="workspace">
+      <section class="workbench" aria-label="NMR Studio Pro Workbench">
+        <!-- Universal Drag-and-Drop Multi-File Dropzone + Live Reference Fetch Bar -->
+        <div class="ingest-strip">
+          <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Drop or select NMR files">
+            <span class="pill info">DROP</span>
+            <span class="dz-text" id="dz-label">
+              <strong>拖入/选择谱图文件</strong>：Bruker (acqus/procs/1r/fid) · Varian · JEOL (.jdf) · NMRium · JCAMP · NMR-STAR · NMReDATA · CSV
+            </span>
+            <button type="button" class="sm" id="btn-pick-files" data-i18n="browseFiles">选文件</button>
+            <input id="file-input" type="file" multiple hidden />
+          </div>
+
+          <div id="import-card" class="ingest-card" aria-live="polite">
+            <div class="ic-head">
+              <span class="pill ok" id="imp-badge">IMPORTED</span>
+              <strong id="imp-title"></strong>
+              <span class="spacer"></span>
+              <button class="ghost sm" id="imp-close" aria-label="Close import summary">✕</button>
+            </div>
+            <div class="ic-meta" id="imp-meta"></div>
+            <div class="ic-actions">
+              <button class="primary sm" id="btn-imp-insert" data-i18n="insertSpec">插入谱图到当前 Spec</button>
+              <button class="sm" id="btn-imp-fid" style="display: none" data-i18n="loadFidTab">载入 FID 工作台</button>
+              <button class="sm" id="btn-imp-copy" data-i18n="copyJson">复制 JSON</button>
+            </div>
+          </div>
+
+          <div class="fetch-row">
+            <select id="db-select" aria-label="Reference NMR database" class="sm">
+              <option value="bmrb">BMRB</option>
+              <option value="nmrxiv">nmrXiv</option>
+              <option value="nmrshiftdb">NMRShiftDB2</option>
+              <option value="np-mrd">NP-MRD</option>
+              <option value="pubchem">PubChem</option>
+            </select>
+            <input id="db-query" class="sm" placeholder="输入化合物名或 ID（如 vanillin / bmse000839）" aria-label="Database query" />
+            <button id="btn-fetch" class="sm" data-i18n="fetchBtn">在线检索</button>
+          </div>
+
+          <div id="fetch-card" class="ingest-card" aria-live="polite">
+            <div class="ic-head">
+              <span class="pill info" id="fetch-badge">FETCH</span>
+              <strong id="fetch-title"></strong>
+              <span class="spacer"></span>
+              <button class="ghost sm" id="fetch-close" aria-label="Close fetch result">✕</button>
+            </div>
+            <div class="ic-meta" id="fetch-meta"></div>
+            <div class="ic-actions">
+              <button class="primary sm" id="btn-fetch-insert" data-i18n="insertFetch">写入 sources / spectra</button>
+              <button class="sm" id="btn-fetch-copy" data-i18n="copyJson">复制 JSON</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4-Tab Workbench Navigation -->
+        <div class="tabs" role="tablist" aria-label="Workbench tabs">
+          <button class="tab-btn active" role="tab" aria-selected="true" data-tab="json" id="tabbtn-json" data-i18n="tabJson">1. JSON &amp; 审计</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="mol" id="tabbtn-mol" data-i18n="tabMol">2. 2D 分子 &amp; Δδ</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="verify" id="tabbtn-verify" data-i18n="tabVerify">3. Verify &amp; DP4+</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="dsp" id="tabbtn-dsp" data-i18n="tabDsp">4. FID &amp; GSD</button>
+        </div>
+
+        <!-- TAB 1: JSON & STRICT AUDIT -->
+        <div class="tab-panel active" id="panel-json" role="tabpanel" aria-labelledby="tabbtn-json">
+          <div class="subbar">
+            <button class="sm" id="btn-refresh" data-i18n="refreshBtn">刷新预览 (⌘S)</button>
+            <button class="sm" id="btn-format" data-i18n="formatJson">格式化 JSON</button>
+            <span class="spacer"></span>
+            <button class="ghost sm" data-jump="molecule">molecule</button>
+            <button class="ghost sm" data-jump="spectra">spectra</button>
+            <button class="ghost sm" data-jump="steps">steps</button>
+            <button class="ghost sm" data-jump="sources">sources</button>
+          </div>
+          <div class="editor-wrap">
+            <textarea id="editor" spellcheck="false" aria-label="Walkthrough JSON specification"></textarea>
+            <div class="editor-foot">
+              <span id="ed-pos">Ln 1, Col 1</span>
+              <span class="spacer"></span>
+              <span id="ed-hint">⌘/Ctrl+S 刷新预览</span>
+            </div>
+          </div>
+          <div class="audit-pane" id="audit-pane">
+            <div class="card" id="audit-summary-card">
+              <div class="card-title">
+                <span data-i18n="auditLedger">溯源与严格审计摘要</span>
+                <span id="audit-mode-pill" class="pill info">PREVIEW</span>
+              </div>
+              <div id="audit-ledger" class="chip-row">
+                <span class="chip" data-i18n="waitingLoad">等待加载…</span>
+              </div>
+              <div id="audit-chem" class="chip-row" style="margin-top: 5px"></div>
+            </div>
+            <div class="card" id="diff-card" style="display: none">
+              <div class="card-title">
+                <span data-i18n="difficultyTitle">四维难度评分</span>
+                <span id="diff-stars" class="pill info"></span>
+              </div>
+              <div class="diff-grid" id="diff-bars"></div>
+            </div>
+            <div class="diag-list" id="diag-list"></div>
+          </div>
+        </div>
+
+        <!-- TAB 2: 2D MOLECULE & DELTA-DELTA HEATMAP -->
+        <div class="tab-panel" id="panel-mol" role="tabpanel" aria-labelledby="tabbtn-mol">
+          <div class="subbar">
+            <input id="smiles-input" class="sm" placeholder="SMILES → 2D，如 O=Cc1ccc(O)c(OC)c1" style="flex: 1; min-width: 140px" aria-label="SMILES input" />
+            <button class="sm primary" id="btn-smiles">SMILES→2D</button>
+            <button class="sm" id="btn-mol-fit" data-i18n="autoCenter">居中适配</button>
+            <button class="sm" id="btn-heatmap" aria-pressed="false" data-i18n="heatmapBtn">Δδ 热力图</button>
+          </div>
+          <div class="mol-stage" id="mol-stage">
+            <svg id="mol-svg" viewBox="-4 -3 8 6" aria-label="Interactive 2D Molecule Editor"></svg>
+            <div id="mol-tip" class="mol-tip" role="tooltip"></div>
+          </div>
+          <div class="mol-legend" id="mol-legend">
+            <span data-i18n="molDragHint">拖动原子微调 (x, y) 坐标并实时写回 JSON</span>
+            <span class="spacer"></span>
+            <span id="hm-legend" style="display: none">
+              <span class="pill prov">PREDICTED · HOSE</span>
+              <span><i class="swatch" style="background: #22c55e"></i>OK</span>
+              <span><i class="swatch" style="background: #f59e0b"></i>Warn</span>
+              <span><i class="swatch" style="background: #ef4444"></i>Conflict</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- TAB 3: VERIFY & DP4+ -->
+        <div class="tab-panel" id="panel-verify" role="tabpanel" aria-labelledby="tabbtn-verify">
+          <div class="subbar">
+            <button class="primary sm" id="btn-run-verify" data-i18n="runVerify">运行 Verify &amp; DP4+</button>
+            <button class="sm" id="btn-verify-heatmap" data-i18n="applyHeatmap">同步到 2D 热力图</button>
+            <span class="spacer"></span>
+            <span class="pill prov" data-i18n="predBadge">PREDICTED / DERIVED</span>
+          </div>
+          <div class="scroll-body" id="verify-body">
+            <div class="card" style="color: var(--muted)" data-i18n="verifyPrompt">
+              点击上方「运行 Verify &amp; DP4+」调用 /api/verify，计算 ¹³C/¹H 误差统计、HOSE 编码、DP4+ 候选异构体概率、模糊 HMBC 4J 冲突与 NOE/Karplus 立体化学检查。所有预测值均明确标记为 PREDICTED / DERIVED。
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: FID, GSD & DNMR WORKBENCH -->
+        <div class="tab-panel" id="panel-dsp" role="tabpanel" aria-labelledby="tabbtn-dsp">
+          <div class="subbar">
+            <div class="seg-pills" role="tablist" aria-label="DSP mode">
+              <button class="seg-pill active" data-dsp-mode="fid" id="dsp-tab-fid">FID</button>
+              <button class="seg-pill" data-dsp-mode="gsd" id="dsp-tab-gsd">GSD</button>
+              <button class="seg-pill" data-dsp-mode="dnmr" id="dsp-tab-dnmr">DNMR</button>
+            </div>
+            <select id="dsp-spec-select" class="sm" aria-label="Target 1D spectrum" style="flex: 1; min-width: 120px"></select>
+          </div>
+
+          <!-- FID Sub-View -->
+          <div class="scroll-body" id="dsp-view-fid">
+            <div class="card">
+              <div class="card-title">
+                <span data-i18n="fidControls">FID 时域处理 (TopSpin 管线)</span>
+                <span id="fid-source-pill" class="pill prov">NO FID</span>
+              </div>
+              <div class="ctl-grid">
+                <div class="field">
+                  <label><span data-i18n="apodLabel">窗函数 Apodization</span></label>
+                  <select id="fid-apod" class="sm">
+                    <option value="exponential">Exponential (EM)</option>
+                    <option value="gaussian">Gaussian (GM)</option>
+                    <option value="sineBell">Sine Bell</option>
+                    <option value="shiftedSine2">Shifted Sine² (QSINE)</option>
+                    <option value="none">None</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label><span>Zero-Fill</span></label>
+                  <select id="fid-zf" class="sm">
+                    <option value="1">1×</option>
+                    <option value="2" selected>2×</option>
+                    <option value="4">4×</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label><span>LB (Hz)</span><span id="fid-lb-val">1.0</span></label>
+                  <input id="fid-lb" type="range" min="0" max="10" step="0.2" value="1.0" />
+                </div>
+                <div class="field">
+                  <label><span>PH0 (°)</span><span id="fid-ph0-val">0</span></label>
+                  <input id="fid-ph0" type="range" min="-180" max="180" step="1" value="0" />
+                </div>
+                <div class="field">
+                  <label><span>PH1 (°)</span><span id="fid-ph1-val">0</span></label>
+                  <input id="fid-ph1" type="range" min="-180" max="180" step="1" value="0" />
+                </div>
+                <div class="field">
+                  <label><span data-i18n="synthPreset">合成练习场景</span></label>
+                  <select id="fid-preset" class="sm">
+                    <option value="clean">Clean Practice FID</option>
+                    <option value="twisted">Phase-Twisted (+65°/-35°)</option>
+                    <option value="bruker">Bruker GRPDLY (67.98)</option>
+                    <option value="noisy">Low-SNR Noisy FID</option>
+                  </select>
+                </div>
+              </div>
+              <div class="check-row" style="margin-top: 6px">
+                <label><input type="checkbox" id="fid-acme" checked /> Auto-Phase (ACME)</label>
+                <label><input type="checkbox" id="fid-als" checked /> ALS Baseline</label>
+                <label><input type="checkbox" id="fid-grpdly" checked /> Remove GRPDLY</label>
+              </div>
+              <div class="ic-actions" style="margin-top: 8px">
+                <button class="sm" id="btn-fid-synth" data-i18n="synthFidBtn">合成练习 FID (SIMULATED)</button>
+                <button class="primary sm" id="btn-fid-proc" data-i18n="procFidBtn">运行 FFT 处理</button>
+                <button class="ok-btn sm" id="btn-fid-attach" disabled data-i18n="attachTraceBtn">写入 LTTB Trace (含溯源)</button>
+              </div>
+            </div>
+            <div class="svg-box">
+              <div class="sb-head">
+                <span data-i18n="timeDomain">时域 FID (Re / Im)</span>
+                <span id="fid-time-meta"></span>
+              </div>
+              <svg id="svg-fid-time" viewBox="0 0 440 100" height="96"></svg>
+            </div>
+            <div class="svg-box">
+              <div class="sb-head">
+                <span data-i18n="freqDomain">频域谱图 (δ ppm)</span>
+                <span id="fid-freq-meta"></span>
+              </div>
+              <svg id="svg-fid-freq" viewBox="0 0 440 135" height="130"></svg>
+            </div>
+          </div>
+
+          <!-- GSD Sub-View -->
+          <div class="scroll-body" id="dsp-view-gsd" style="display: none">
+            <div class="card">
+              <div class="card-title">
+                <span data-i18n="gsdTitle">GSD 伪 Voigt 反卷积与残差</span>
+                <span class="pill prov">DERIVED · GSD</span>
+              </div>
+              <div class="ctl-grid">
+                <div class="field">
+                  <label><span data-i18n="gsdInput">输入曲线来源</span></label>
+                  <select id="gsd-src" class="sm">
+                    <option value="auto">Auto (FID / Trace / Peaks)</option>
+                    <option value="fid">Last Processed FID</option>
+                    <option value="peaks">Active Spectrum Envelope</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label><span>Max Components</span><span id="gsd-max-val">16</span></label>
+                  <input id="gsd-max" type="range" min="2" max="40" step="1" value="16" />
+                </div>
+              </div>
+              <div class="ic-actions" style="margin-top: 8px">
+                <button class="primary sm" id="btn-gsd-run" data-i18n="runGsdBtn">运行 GSD 反卷积</button>
+                <button class="ok-btn sm" id="btn-gsd-attach" disabled data-i18n="attachGsdBtn">写入 GSD 拟合 (含溯源)</button>
+              </div>
+            </div>
+            <div class="svg-box">
+              <div class="sb-head">
+                <span data-i18n="gsdPlot">输入曲线 · 分峰 · 合成拟合</span>
+                <span id="gsd-metrics"></span>
+              </div>
+              <svg id="svg-gsd-fit" viewBox="0 0 440 140" height="136"></svg>
+              <div class="sb-head" style="margin-top: 4px">
+                <span data-i18n="gsdResid">残差 Residual (Input − Fit)</span>
+                <span id="gsd-resid-meta"></span>
+              </div>
+              <svg id="svg-gsd-resid" viewBox="0 0 440 66" height="64"></svg>
+            </div>
+            <div class="comp-grid" id="gsd-comp-list"></div>
+          </div>
+
+          <!-- DNMR Sub-View -->
+          <div class="scroll-body" id="dsp-view-dnmr" style="display: none">
+            <div class="card">
+              <div class="card-title">
+                <span data-i18n="dnmrTitle">动态核磁 McConnell–Bloch 交换模拟</span>
+                <span class="pill prov">SIMULATED · DNMR</span>
+              </div>
+              <div class="ctl-grid">
+                <div class="field">
+                  <label><span data-i18n="dnmrPreset">预设体系</span></label>
+                  <select id="dnmr-preset" class="sm">
+                    <option value="dmf">DMF Amide (Δν=65 Hz, ΔG‡=87.5)</option>
+                    <option value="cyclohexane">Cyclohexane (Δν=192 Hz, ΔG‡=43.0)</option>
+                    <option value="spec">Active Spectrum 2-Peak Pair</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label><span>B₀ (MHz)</span><span id="dnmr-bf-val">400</span></label>
+                  <input id="dnmr-bf" type="range" min="60" max="800" step="20" value="400" />
+                </div>
+                <div class="field">
+                  <label><span>Temp T</span><span id="dnmr-t-val">360 K (86.9 °C)</span></label>
+                  <input id="dnmr-t" type="range" min="170" max="460" step="1" value="360" />
+                </div>
+                <div class="field">
+                  <label><span>ΔG‡ (kJ/mol)</span><span id="dnmr-dg-val">75.0</span></label>
+                  <input id="dnmr-dg" type="range" min="30" max="110" step="0.5" value="75.0" />
+                </div>
+                <div class="field">
+                  <label><span>pA</span><span id="dnmr-pa-val">0.50</span></label>
+                  <input id="dnmr-pa" type="range" min="0.1" max="0.9" step="0.05" value="0.5" />
+                </div>
+                <div class="field" style="justify-content: flex-end">
+                  <div class="ic-actions">
+                    <button class="primary sm" id="btn-dnmr-run" data-i18n="runDnmrBtn">模拟</button>
+                    <button class="sm" id="btn-dnmr-tc">Tc</button>
+                    <button class="ok-btn sm" id="btn-dnmr-attach" disabled data-i18n="attachDnmrBtn">写入 Spec</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="chip-row" id="dnmr-kpis"></div>
+            <div class="svg-box">
+              <div class="sb-head">
+                <span data-i18n="dnmrPlot">交换线型模拟 (SIMULATED)</span>
+                <span id="dnmr-regime"></span>
+              </div>
+              <svg id="svg-dnmr" viewBox="0 0 440 155" height="150"></svg>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="resizer" id="resizer" title="Drag to resize panels" aria-hidden="true"></div>
+
+      <section class="preview-pane" aria-label="Live Built Player Preview">
+        <div class="preview-bar">
+          <span class="pill ok" id="pv-badge">LIVE</span>
+          <span class="pv-file" id="pv-file">loading…</span>
+          <button class="sm" id="btn-open-tab" data-i18n="openTab">新标签页打开</button>
+        </div>
+        <iframe id="preview" title="Live Built Player Preview"></iframe>
+      </section>
+    </main>
+
+    <script>
+      (() => {
+        'use strict';
+
+        /* ---------- Bilingual i18n Dictionary ---------- */
+        const I18N = {
+          zh: {
+            save: '保存 JSON',
+            strictBtn: '严格审计 (--strict)',
+            export: '导出',
+            copyExp: '复制实验段',
+            browseFiles: '选文件',
+            insertSpec: '插入谱图到当前 Spec',
+            loadFidTab: '载入 FID 工作台',
+            copyJson: '复制 JSON',
+            fetchBtn: '在线检索',
+            insertFetch: '写入 sources / spectra',
+            tabJson: '1. JSON & 审计',
+            tabMol: '2. 2D 分子 & Δδ',
+            tabVerify: '3. Verify & DP4+',
+            tabDsp: '4. FID & GSD',
+            refreshBtn: '刷新预览 (⌘S)',
+            formatJson: '格式化 JSON',
+            auditLedger: '溯源与严格审计摘要',
+            waitingLoad: '等待加载…',
+            difficultyTitle: '四维难度评分',
+            autoCenter: '居中适配',
+            heatmapBtn: 'Δδ 热力图',
+            molDragHint: '拖动原子微调 (x, y) 坐标并实时写回 JSON',
+            runVerify: '运行 Verify & DP4+',
+            applyHeatmap: '同步到 2D 热力图',
+            predBadge: 'PREDICTED / DERIVED',
+            verifyPrompt: '点击上方「运行 Verify & DP4+」调用 /api/verify，计算 ¹³C/¹H 误差统计、HOSE 编码、DP4+ 候选异构体概率、模糊 HMBC 4J 冲突与 NOE/Karplus 立体化学检查。所有预测值均明确标记为 PREDICTED / DERIVED。',
+            fidControls: 'FID 时域处理 (TopSpin 管线)',
+            apodLabel: '窗函数 Apodization',
+            synthPreset: '合成练习场景',
+            synthFidBtn: '合成练习 FID (SIMULATED)',
+            procFidBtn: '运行 FFT 处理',
+            attachTraceBtn: '写入 LTTB Trace (含溯源)',
+            timeDomain: '时域 FID (Re / Im)',
+            freqDomain: '频域谱图 (δ ppm)',
+            gsdTitle: 'GSD 伪 Voigt 反卷积与残差',
+            gsdInput: '输入曲线来源',
+            runGsdBtn: '运行 GSD 反卷积',
+            attachGsdBtn: '写入 GSD 拟合 (含溯源)',
+            gsdPlot: '输入曲线 · 分峰 · 合成拟合',
+            gsdResid: '残差 Residual (Input − Fit)',
+            dnmrTitle: '动态核磁 McConnell–Bloch 交换模拟',
+            dnmrPreset: '预设体系',
+            runDnmrBtn: '模拟',
+            attachDnmrBtn: '写入 Spec',
+            dnmrPlot: '交换线型模拟 (SIMULATED)',
+            openTab: '新标签页打开',
+            dzHtml: '<strong>拖入/选择谱图文件</strong>：Bruker (acqus/procs/1r/fid) · Varian · JEOL (.jdf) · NMRium · JCAMP · NMR-STAR · NMReDATA · CSV',
+            queryPh: '输入化合物名或 ID（如 vanillin / bmse000839）',
+            smilesPh: 'SMILES → 2D，如 O=Cc1ccc(O)c(OC)c1',
+            edHint: '⌘/Ctrl+S 刷新预览',
+            ready: '就绪',
+            strictPass: '✓ 严格审计通过',
+            previewOk: '✓ 预览就绪',
+            jsonErr: 'JSON 语法错误',
+            noIssues: '无错误、无警告',
+            copied: '已复制到剪贴板',
+            saved: '已保存到磁盘',
+            examplePick: '— 选择示例案例 —',
+          },
+          en: {
+            save: 'Save JSON',
+            strictBtn: 'Strict Audit (--strict)',
+            export: 'Export',
+            copyExp: 'Copy Experimental',
+            browseFiles: 'Browse',
+            insertSpec: 'Insert Spectrum into Spec',
+            loadFidTab: 'Open in FID Tab',
+            copyJson: 'Copy JSON',
+            fetchBtn: 'Fetch',
+            insertFetch: 'Insert into sources / spectra',
+            tabJson: '1. JSON & Audit',
+            tabMol: '2. 2D Mol & Δδ',
+            tabVerify: '3. Verify & DP4+',
+            tabDsp: '4. FID & GSD',
+            refreshBtn: 'Preview (⌘S)',
+            formatJson: 'Format JSON',
+            auditLedger: 'Provenance & Strict Audit Ledger',
+            waitingLoad: 'Loading…',
+            difficultyTitle: '4-Axis Difficulty Score',
+            autoCenter: 'Auto-Center',
+            heatmapBtn: 'Δδ Heatmap',
+            molDragHint: 'Drag atoms to refine (x, y) coordinates and sync back to JSON',
+            runVerify: 'Run Verify & DP4+',
+            applyHeatmap: 'Apply to 2D Heatmap',
+            predBadge: 'PREDICTED / DERIVED',
+            verifyPrompt: 'Click "Run Verify & DP4+" to query /api/verify for ¹³C/¹H MAE/RMSD/R², Bremser HOSE codes, DP4+ candidate isomer probabilities, fuzzy HMBC 4J alerts, and NOE/Karplus stereo checks. All computed outputs are tagged PREDICTED / DERIVED.',
+            fidControls: 'FID Processing Pipeline (TopSpin-style)',
+            apodLabel: 'Apodization',
+            synthPreset: 'Practice FID Preset',
+            synthFidBtn: 'Synthesize Practice FID (SIMULATED)',
+            procFidBtn: 'Process FID',
+            attachTraceBtn: 'Attach LTTB Trace (with provenance)',
+            timeDomain: 'Time-Domain FID (Re / Im)',
+            freqDomain: 'Frequency-Domain Spectrum (δ ppm)',
+            gsdTitle: 'GSD Pseudo-Voigt Deconvolution & Residual',
+            gsdInput: 'Input Curve Source',
+            runGsdBtn: 'Run GSD Deconvolution',
+            attachGsdBtn: 'Attach GSD Fit (with provenance)',
+            gsdPlot: 'Input · Components · Composite Fit',
+            gsdResid: 'Residual (Input − Fit)',
+            dnmrTitle: 'Dynamic NMR McConnell–Bloch Exchange',
+            dnmrPreset: 'Exchange Preset',
+            runDnmrBtn: 'Simulate',
+            attachDnmrBtn: 'Attach to Spec',
+            dnmrPlot: 'Exchange Lineshape (SIMULATED)',
+            openTab: 'Open in Tab',
+            dzHtml: '<strong>Drop/Browse NMR files</strong>: Bruker (acqus/procs/1r/fid) · Varian · JEOL (.jdf) · NMRium · JCAMP · NMR-STAR · NMReDATA · CSV',
+            queryPh: 'Enter compound name or ID (e.g. vanillin / bmse000839)',
+            smilesPh: 'SMILES → 2D, e.g. O=Cc1ccc(O)c(OC)c1',
+            edHint: '⌘/Ctrl+S to preview',
+            ready: 'Ready',
+            strictPass: '✓ Strict Audit Pass',
+            previewOk: '✓ Preview Ready',
+            jsonErr: 'JSON Syntax Error',
+            noIssues: '0 errors, 0 warnings',
+            copied: 'Copied to clipboard',
+            saved: 'Saved to disk',
+            examplePick: '— Load Example —',
+          },
+        };
+
+        /* ---------- State & DOM References ---------- */
+        const $ = id => document.getElementById(id);
+        const state = {
+          lang: 'zh',
+          theme: 'dark',
+          spec: null,
+          currentFile: '',
+          lastHtml: '',
+          activeTab: 'json',
+          dspMode: 'fid',
+          heatmapOn: false,
+          verifyData: null,
+          lastImport: null,
+          lastFetch: null,
+          activeFid: null,
+          fidProvenance: null,
+          lastProcFid: null,
+          lastLttbTrace: null,
+          lastGsd: null,
+          lastGsdInput: null,
+          lastDnmr: null,
+          dragId: null,
+          dragMoved: false,
+          previewTimer: null,
+        };
+
+        const ed = $('editor');
+        const frame = $('preview');
+        const molSvg = $('mol-svg');
+        const molTip = $('mol-tip');
+        const stPill = $('status');
+
+        const tr = key => I18N[state.lang]?.[key] || I18N.en[key] || key;
+        const biText = v => {
+          if (v == null) return '';
+          if (typeof v === 'string') return v;
+          return (state.lang === 'zh' ? v.zh || v.en : v.en || v.zh) || '';
+        };
+        const esc = s =>
+          String(s ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+
+        function toNumArray(v) {
+          if (!v) return [];
+          if (Array.isArray(v)) return v.map(Number);
+          if (ArrayBuffer.isView(v)) return Array.from(v, Number);
+          if (typeof v === 'object') {
+            const keys = Object.keys(v).filter(k => /^\d+$/.test(k));
+            if (!keys.length) return [];
+            const out = new Array(keys.length);
+            for (let i = 0; i < keys.length; i++) out[i] = Number(v[i]);
+            return out;
+          }
+          return [];
         }
-        for (const a of m.atoms) {
-          o += `<g data-aid="${a.id}" style="cursor:grab"><circle cx="${a.x}" cy="${a.y}" r="0.22" fill="#6aa9ff"/><text x="${a.x}" y="${a.y - 0.3}" font-size="0.32" text-anchor="middle" fill="#eaf1f8">${a.id}</text></g>`;
+
+        function arrayMinMax(arr) {
+          let min = Infinity, max = -Infinity;
+          for (let i = 0; i < arr.length; i++) {
+            const v = arr[i];
+            if (v < min) min = v;
+            if (v > max) max = v;
+          }
+          return min <= max ? { min, max } : { min: 0, max: 1 };
         }
-        molSvg.innerHTML = o;
-      }
-      molSvg.addEventListener('pointerdown', e => {
-        const g = e.target.closest('[data-aid]');
-        if (g) dragId = g.dataset.aid;
-      });
-      molSvg.addEventListener('pointermove', e => {
-        if (!dragId || !spec?.molecule) return;
-        const pt = molSvg.createSVGPoint();
-        pt.x = e.clientX; pt.y = e.clientY;
-        const loc = pt.matrixTransform(molSvg.getScreenCTM().inverse());
-        const atom = spec.molecule.atoms.find(a => a.id === dragId);
-        if (atom) {
-          atom.x = +loc.x.toFixed(3);
-          atom.y = +loc.y.toFixed(3);
+
+        function showBanner(msg, kind = 'info', autoHideMs = 0) {
+          const b = $('banner');
+          b.className = 'show ' + kind;
+          $('banner-msg').textContent = msg;
+          clearTimeout(showBanner._t);
+          if (autoHideMs > 0) showBanner._t = setTimeout(() => (b.className = ''), autoHideMs);
+        }
+        $('banner-close').onclick = () => ($('banner').className = '');
+
+        async function copyText(text) {
+          try {
+            if (navigator.clipboard?.writeText) {
+              await navigator.clipboard.writeText(text);
+              return true;
+            }
+          } catch {}
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.cssText = 'position:fixed;left:-9999px;top:0';
+          document.body.appendChild(ta);
+          ta.select();
+          let ok = false;
+          try { ok = document.execCommand('copy'); } catch {}
+          ta.remove();
+          return ok;
+        }
+
+        const inflight = Object.create(null);
+        function nextSignal(channel) {
+          if (inflight[channel]) inflight[channel].abort();
+          const ac = new AbortController();
+          inflight[channel] = ac;
+          return ac.signal;
+        }
+        function isAbortError(e) {
+          return Boolean(e && (e.name === 'AbortError' || e.code === 20));
+        }
+
+        async function api(path, body, opts = {}) {
+          const init = body !== undefined
+            ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: opts.signal }
+            : { method: 'GET', signal: opts.signal };
+          let res;
+          try {
+            res = await fetch(path, init);
+          } catch (e) {
+            if (isAbortError(e)) throw e;
+            throw new Error(
+              state.lang === 'zh'
+                ? `无法连接到本地 Studio 服务 (${path}): ${e.message}`
+                : `Network error calling ${path}: ${e.message}`
+            );
+          }
+          const raw = await res.text();
+          let data;
+          try {
+            data = raw ? JSON.parse(raw) : {};
+          } catch {
+            data = { ok: res.ok, text: raw };
+          }
+          if (!res.ok && !opts.allowError) {
+            const errMsg = data?.error || data?.message || `HTTP ${res.status} (${path})`;
+            const err = new Error(errMsg);
+            err.status = res.status;
+            err.data = data;
+            throw err;
+          }
+          return { status: res.status, data };
+        }
+
+        /* ---------- Theme & Bilingual UI ---------- */
+        function applyTheme(theme) {
+          state.theme = theme === 'light' ? 'light' : 'dark';
+          document.documentElement.setAttribute('data-theme', state.theme);
+          $('btn-theme').textContent = state.theme === 'dark' ? '☀' : '☾';
+          try { localStorage.setItem('nmr-studio-theme', state.theme); } catch {}
           drawEditorMol();
         }
-      });
-      addEventListener('pointerup', () => {
-        if (dragId) {
-          dragId = null;
-          ed.value = JSON.stringify(spec, null, 2);
-          refresh();
+        function applyLang(lang) {
+          state.lang = lang === 'en' ? 'en' : 'zh';
+          document.documentElement.lang = state.lang;
+          $('btn-lang').textContent = state.lang === 'zh' ? 'EN' : '中文';
+          document.querySelectorAll('[data-i18n]').forEach(el => {
+            const key = el.getAttribute('data-i18n');
+            if (I18N[state.lang][key]) el.textContent = I18N[state.lang][key];
+          });
+          $('dz-label').innerHTML = tr('dzHtml');
+          $('db-query').placeholder = tr('queryPh');
+          $('smiles-input').placeholder = tr('smilesPh');
+          $('ed-hint').textContent = tr('edHint');
+          const firstOpt = $('ex-select').options[0];
+          if (firstOpt && !firstOpt.value) firstOpt.textContent = tr('examplePick');
+          try { localStorage.setItem('nmr-studio-lang', state.lang); } catch {}
+          if (state.verifyData) renderVerifyResults(state.verifyData);
         }
-      });
 
-      async function refresh() {
-        try { spec = JSON.parse(ed.value); } catch (e) {
-          st.className = 'pill bad'; st.textContent = 'JSON 语法错误';
-          diag.innerHTML = `<div class="err">${e.message}</div>`;
-          return;
-        }
-        drawEditorMol();
-        const res = await api('/api/preview', { spec });
-        const errs = res.errors || [], warns = res.warnings || [];
-        if (errs.length) {
-          st.className = 'pill bad'; st.textContent = `错误 ${errs.length} · 警告 ${warns.length}`;
-        } else if (warns.length) {
-          st.className = 'pill bad'; st.textContent = `待核对 ${warns.length}`;
-        } else {
-          st.className = 'pill ok'; st.textContent = `✓ 通过严格核查`;
-        }
-        diag.innerHTML =
-          errs.map(x => `<div class="err">ERR: ${x}</div>`).join('') +
-          warns.map(x => `<div class="wrn">WRN: ${x}</div>`).join('') || '无错误、无警告';
-        if (res.html) frame.srcdoc = res.html;
-      }
+        $('btn-theme').onclick = () => applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+        $('btn-lang').onclick = () => applyLang(state.lang === 'zh' ? 'en' : 'zh');
 
-      document.getElementById('btn-refresh').onclick = refresh;
-      document.getElementById('btn-audit').onclick = refresh;
-      document.getElementById('btn-save').onclick = async () => {
-        await refresh();
-        const r = await api('/api/save', { spec });
-        st.textContent = r.ok ? '已保存' : '保存失败: ' + r.error;
-      };
-      document.getElementById('btn-layout').onclick = async () => {
-        const sm = document.getElementById('smiles').value.trim();
-        if (!sm) return;
-        const r = await api('/api/layout', { smiles: sm });
-        if (r.molecule && spec) {
-          spec.molecule = r.molecule;
-          ed.value = JSON.stringify(spec, null, 2);
-          refresh();
+        /* ---------- Tab & Sub-Mode Switching ---------- */
+        function switchTab(tab) {
+          state.activeTab = tab;
+          document.querySelectorAll('.tab-btn').forEach(btn => {
+            const on = btn.dataset.tab === tab;
+            btn.classList.toggle('active', on);
+            btn.setAttribute('aria-selected', on ? 'true' : 'false');
+          });
+          document.querySelectorAll('.tab-panel').forEach(p => {
+            p.classList.toggle('active', p.id === 'panel-' + tab);
+          });
+          if (tab === 'mol') drawEditorMol();
+          if (tab === 'dsp') syncDspSpectrumList();
         }
-      };
-      document.getElementById('btn-export').onclick = async () => {
-        const format = document.getElementById('exp-fmt').value;
-        const r = await api('/api/export', { spec, format });
-        if (r.content) {
-          const blob = new Blob([r.content], { type: 'text/plain;charset=utf-8' });
-          const a = document.createElement('a');
-          a.href = URL.createObjectURL(blob);
-          a.download = r.filename || 'walkthrough.' + format;
-          a.click();
-        }
-      };
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.onclick = () => switchTab(btn.dataset.tab);
+        });
 
-      (async () => {
-        const init = await api('/api/spec');
-        spec = init.spec;
-        ed.value = JSON.stringify(spec, null, 2);
-        refresh();
+        function switchDspMode(mode) {
+          state.dspMode = mode;
+          document.querySelectorAll('[data-dsp-mode]').forEach(b => {
+            b.classList.toggle('active', b.dataset.dspMode === mode);
+          });
+          $('dsp-view-fid').style.display = mode === 'fid' ? 'flex' : 'none';
+          $('dsp-view-gsd').style.display = mode === 'gsd' ? 'flex' : 'none';
+          $('dsp-view-dnmr').style.display = mode === 'dnmr' ? 'flex' : 'none';
+        }
+        document.querySelectorAll('[data-dsp-mode]').forEach(b => {
+          b.onclick = () => switchDspMode(b.dataset.dspMode);
+        });
+
+        /* ---------- Split Pane Resizer ---------- */
+        (() => {
+          const resizer = $('resizer');
+          const ws = $('workspace');
+          let active = false;
+          resizer.addEventListener('pointerdown', e => {
+            active = true;
+            resizer.classList.add('dragging');
+            frame.style.pointerEvents = 'none';
+            resizer.setPointerCapture?.(e.pointerId);
+          });
+          addEventListener('pointermove', e => {
+            if (!active) return;
+            const w = Math.max(340, Math.min(window.innerWidth - 360, e.clientX));
+            ws.style.setProperty('--left-w', w + 'px');
+          });
+          addEventListener('pointerup', () => {
+            if (!active) return;
+            active = false;
+            resizer.classList.remove('dragging');
+            frame.style.pointerEvents = '';
+          });
+        })();
+
+        /* ---------- JSON Pointer Navigation ---------- */
+        function updateCursorPos() {
+          const before = ed.value.slice(0, ed.selectionStart || 0);
+          const lines = before.split('\n');
+          $('ed-pos').textContent = `Ln ${lines.length}, Col ${lines[lines.length - 1].length + 1}`;
+        }
+        ed.addEventListener('keyup', updateCursorPos);
+        ed.addEventListener('click', updateCursorPos);
+
+        function selectEditorOffset(startIdx, endIdx) {
+          switchTab('json');
+          const text = ed.value;
+          const idx = Math.max(0, Math.min(text.length, startIdx));
+          const lineStart = text.lastIndexOf('\n', idx - 1) + 1;
+          const lineEnd = text.indexOf('\n', endIdx > idx ? endIdx : idx);
+          ed.focus();
+          ed.setSelectionRange(lineStart, lineEnd === -1 ? text.length : lineEnd);
+          const lineNo = text.slice(0, lineStart).split('\n').length - 1;
+          const lineHeight = 18;
+          ed.scrollTop = Math.max(0, lineNo * lineHeight - ed.clientHeight * 0.35);
+          updateCursorPos();
+        }
+
+        function jumpToJsonPointer(pointer, fallbackMsg = '') {
+          const text = ed.value;
+          const segs = String(pointer || '')
+            .split('/')
+            .filter(Boolean)
+            .map(s => s.replace(/~1/g, '/').replace(/~0/g, '~'));
+
+          let searchFrom = 0;
+          let foundIdx = -1;
+          for (const seg of segs) {
+            if (/^\d+$/.test(seg)) {
+              const targetIndex = Number(seg);
+              const openBracket = text.indexOf('[', searchFrom);
+              if (openBracket !== -1) {
+                let depth = 0, item = 0, inStr = false, escCh = false;
+                for (let i = openBracket + 1; i < text.length; i++) {
+                  const ch = text[i];
+                  if (inStr) {
+                    if (escCh) escCh = false;
+                    else if (ch === '\\') escCh = true;
+                    else if (ch === '"') inStr = false;
+                    continue;
+                  }
+                  if (ch === '"') { inStr = true; continue; }
+                  if (ch === '{' || ch === '[') {
+                    if (depth === 0 && item === targetIndex) {
+                      searchFrom = i;
+                      foundIdx = i;
+                      break;
+                    }
+                    depth++;
+                  } else if (ch === '}' || ch === ']') {
+                    if (depth === 0) break;
+                    depth--;
+                  } else if (ch === ',' && depth === 0) {
+                    item++;
+                  }
+                }
+              }
+            } else {
+              const needle = JSON.stringify(seg) + ':';
+              const at = text.indexOf(needle, searchFrom);
+              if (at !== -1) {
+                searchFrom = at + needle.length;
+                foundIdx = at;
+              }
+            }
+          }
+          if (foundIdx === -1 && fallbackMsg) {
+            const idMatch = fallbackMsg.match(/\b(?:peak|spectrum|atom|bond|step|source)\s+([A-Za-z0-9_.-]+)/i)
+              || fallbackMsg.match(/\b([CH]\d+[a-z]?|p\d+|s\d+)\b/);
+            if (idMatch) {
+              const at = text.indexOf(`"${idMatch[1]}"`);
+              if (at !== -1) foundIdx = at;
+            }
+          }
+          if (foundIdx !== -1) selectEditorOffset(foundIdx, foundIdx + 20);
+        }
+
+        document.querySelectorAll('[data-jump]').forEach(btn => {
+          btn.onclick = () => jumpToJsonPointer('/' + btn.dataset.jump);
+        });
+
+        /* ---------- Parse Editor JSON Helper ---------- */
+        function parseEditorSpec() {
+          try {
+            state.spec = JSON.parse(ed.value);
+            return state.spec;
+          } catch (e) {
+            stPill.className = 'pill bad';
+            stPill.textContent = tr('jsonErr');
+            $('diag-list').innerHTML = `<div class="diag-item error"><div class="di-head"><span class="di-ptr">JSON</span><span class="di-code">SYNTAX_ERROR</span></div><div class="di-msg">${esc(e.message)}</div></div>`;
+            return null;
+          }
+        }
+
+        function setSpecAndRefresh(newSpec, fileLabel) {
+          state.spec = newSpec;
+          if (fileLabel !== undefined) {
+            state.currentFile = fileLabel;
+            $('pv-file').textContent = fileLabel || biText(newSpec?.title) || 'spec.json';
+          }
+          ed.value = JSON.stringify(newSpec, null, 2);
+          state.verifyData = null;
+          syncDspSpectrumList();
+          drawEditorMol();
+          refreshPreview();
+        }
+
+        /* ---------- Live Preview & Strict Audit ---------- */
+        function renderAuditPanel({ mode, errors = [], warnings = [], diagnostics = null, audit = null, chemistry = null, difficulty = null }) {
+          $('audit-mode-pill').textContent = mode === 'strict' ? 'STRICT' : 'PREVIEW';
+          $('audit-mode-pill').className = 'pill ' + (errors.length ? 'bad' : warnings.length ? 'warn' : 'ok');
+
+          const summary = audit?.summary || null;
+          if (summary && Object.keys(summary).length) {
+            $('audit-ledger').innerHTML = Object.entries(summary)
+              .filter(([, n]) => n > 0)
+              .map(([k, n]) => {
+                const cls = ['unmatched', 'unsourced'].includes(k)
+                  ? 'bad'
+                  : ['estimate', 'expected'].includes(k)
+                    ? 'warn'
+                    : 'ok';
+                return `<span class="chip ${cls}">${esc(k)}: ${n}</span>`;
+              })
+              .join('') || `<span class="chip ok">${esc(tr('noIssues'))}</span>`;
+          } else {
+            $('audit-ledger').innerHTML = `<span class="chip ${errors.length ? 'bad' : 'ok'}">errors: ${errors.length}</span><span class="chip ${warnings.length ? 'warn' : 'ok'}">warnings: ${warnings.length}</span>`;
+          }
+
+          if (chemistry) {
+            const parts = [];
+            if (chemistry.dbe != null) parts.push(`DBE=${chemistry.dbe}`);
+            if (chemistry.carbonOrbits != null) parts.push(`C-orbits=${chemistry.carbonOrbits}`);
+            if (chemistry.graphChecks) {
+              parts.push(`arrows=${chemistry.graphChecks.arrowsChecked ?? 0}`);
+              parts.push(`DEPT=${chemistry.graphChecks.deptChecked ?? 0}`);
+            }
+            if (chemistry.stereocenters?.length) parts.push(`stereo=[${chemistry.stereocenters.join(',')}]`);
+            $('audit-chem').innerHTML = parts.map(p => `<span class="chip info">${esc(p)}</span>`).join('');
+          } else {
+            $('audit-chem').innerHTML = '';
+          }
+
+          const diffCard = $('diff-card');
+          if (difficulty && difficulty.breakdown) {
+            diffCard.style.display = '';
+            const stars = '★'.repeat(difficulty.stars || 1) + '☆'.repeat(Math.max(0, 5 - (difficulty.stars || 1)));
+            $('diff-stars').textContent = `${stars} ${difficulty.score ?? 0}/100 · ${biText(difficulty.tier)}`;
+            const axes = [
+              { k: 'skeleton', label: state.lang === 'zh' ? '骨架复杂度' : 'Skeleton' },
+              { k: 'crowding', label: state.lang === 'zh' ? '信号拥挤度' : 'Crowding' },
+              { k: 'coupling', label: state.lang === 'zh' ? '偶合/二级裂分' : 'Coupling' },
+              { k: 'traps', label: state.lang === 'zh' ? '立体/对称陷阱' : 'Traps' },
+            ];
+            $('diff-bars').innerHTML = axes
+              .map(a => {
+                const v = Number(difficulty.breakdown[a.k] ?? 0);
+                const pct = Math.max(0, Math.min(100, (v / 25) * 100));
+                return `<div class="bar-item"><div class="bi-top"><span>${esc(a.label)}</span><span>${v}/25</span></div><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div></div>`;
+              })
+              .join('');
+          } else {
+            diffCard.style.display = 'none';
+          }
+
+          const list = $('diag-list');
+          const items = Array.isArray(diagnostics) && diagnostics.length
+            ? diagnostics
+            : [
+                ...errors.map(m => ({ severity: 'error', code: 'ERROR', pointer: '/', message: m })),
+                ...warnings.map(m => ({ severity: 'warn', code: 'WARN', pointer: '/', message: m })),
+              ];
+          if (!items.length) {
+            list.innerHTML = `<div class="chip ok" style="align-self:flex-start">✓ ${esc(tr('noIssues'))}</div>`;
+            return;
+          }
+          list.innerHTML = items
+            .map(
+              (d, idx) => `<button type="button" class="diag-item ${d.severity === 'error' ? 'error' : 'warn'}" data-diag-idx="${idx}">
+                <div class="di-head">
+                  <span class="pill ${d.severity === 'error' ? 'bad' : 'warn'}">${d.severity === 'error' ? 'ERR' : 'WRN'}</span>
+                  <span class="di-ptr">${esc(d.pointer || '/')}</span>
+                  <span class="di-code">${esc(d.code || '')}</span>
+                </div>
+                <div class="di-msg">${esc(d.message || String(d))}</div>
+                ${d.hint ? `<div class="di-hint">↳ ${esc(d.hint)}</div>` : ''}
+              </button>`
+            )
+            .join('');
+          list.querySelectorAll('[data-diag-idx]').forEach(btn => {
+            btn.onclick = () => {
+              const d = items[Number(btn.dataset.diagIdx)];
+              jumpToJsonPointer(d.pointer || '/', d.message || '');
+            };
+          });
+        }
+
+        async function refreshPreview() {
+          const spec = parseEditorSpec();
+          if (!spec) return;
+          drawEditorMol();
+          syncDspSpectrumList();
+          const signal = nextSignal('preview');
+          try {
+            const { data } = await api('/api/preview', { spec }, { allowError: true, signal });
+            if (signal.aborted) return;
+            const errs = data.errors || [];
+            const warns = data.warnings || [];
+            if (data.error && !errs.length) errs.push(data.error);
+            if (errs.length) {
+              stPill.className = 'pill bad';
+              stPill.textContent = `ERR ${errs.length} · WRN ${warns.length}`;
+            } else if (warns.length) {
+              stPill.className = 'pill warn';
+              stPill.textContent = `WRN ${warns.length}`;
+            } else {
+              stPill.className = 'pill ok';
+              stPill.textContent = tr('previewOk');
+            }
+            renderAuditPanel({
+              mode: 'preview',
+              errors: errs,
+              warnings: warns,
+              diagnostics: data.diagnostics || data.validation?.diagnostics || null,
+              audit: data.provenance || data.audit || null,
+              chemistry: data.chemistry || null,
+              difficulty: data.difficulty || null,
+            });
+            if (data.html) {
+              state.lastHtml = data.html;
+              frame.srcdoc = data.html;
+            }
+          } catch (e) {
+            if (isAbortError(e)) return;
+            showBanner(e.message, 'error');
+          }
+        }
+
+        async function runStrictAudit() {
+          const spec = parseEditorSpec();
+          if (!spec) return;
+          switchTab('json');
+          stPill.className = 'pill info';
+          stPill.textContent = '--strict…';
+          try {
+            const { data } = await api('/api/audit-strict', { spec }, { allowError: true });
+            const validation = data.validation || data;
+            const errs = data.errors || validation.errors || [];
+            const warns = data.warnings || validation.warnings || [];
+            const diagnostics = validation.diagnostics || data.diagnostics || null;
+            const audit = data.audit || validation.provenance || null;
+            const chemistry = data.chemistry || validation.chemistry || null;
+            const difficulty = data.difficulty || null;
+            const passed = data.ok !== false && !errs.length && !warns.length;
+
+            stPill.className = 'pill ' + (passed ? 'ok' : errs.length ? 'bad' : 'warn');
+            stPill.textContent = passed ? tr('strictPass') : `STRICT: ${errs.length}E / ${warns.length}W`;
+            renderAuditPanel({ mode: 'strict', errors: errs, warnings: warns, diagnostics, audit, chemistry, difficulty });
+            showBanner(
+              passed
+                ? state.lang === 'zh'
+                  ? '严格审计 (--strict) 通过：0 错误、0 警告。'
+                  : 'Strict audit (--strict) passed with 0 errors and 0 warnings.'
+                : state.lang === 'zh'
+                  ? `严格审计发现 ${errs.length} 个错误、${warns.length} 个警告，点击下方诊断项可跳转定位。`
+                  : `Strict audit found ${errs.length} error(s) and ${warns.length} warning(s). Click any item to jump to JSON.`,
+              passed ? 'ok' : errs.length ? 'error' : 'warn',
+              5000
+            );
+          } catch (e) {
+            stPill.className = 'pill bad';
+            stPill.textContent = 'Audit Error';
+            showBanner(e.message, 'error');
+          }
+        }
+
+        ed.addEventListener('input', () => {
+          clearTimeout(state.previewTimer);
+          state.previewTimer = setTimeout(refreshPreview, 480);
+        });
+        $('btn-refresh').onclick = refreshPreview;
+        $('btn-strict').onclick = runStrictAudit;
+        $('btn-format').onclick = () => {
+          const s = parseEditorSpec();
+          if (s) {
+            ed.value = JSON.stringify(s, null, 2);
+            showBanner(state.lang === 'zh' ? 'JSON 已格式化' : 'JSON formatted', 'ok', 2000);
+          }
+        };
+        $('btn-save').onclick = async () => {
+          const spec = parseEditorSpec();
+          if (!spec) return;
+          try {
+            const { data } = await api('/api/save', { spec });
+            if (data.ok) {
+              stPill.className = 'pill ok';
+              stPill.textContent = tr('saved');
+              showBanner(`${tr('saved')}: ${data.file || state.currentFile}`, 'ok', 3000);
+            } else {
+              showBanner(data.error || 'Save failed', 'error');
+            }
+          } catch (e) {
+            showBanner(e.message, 'error');
+          }
+        };
+        $('btn-open-tab').onclick = () => {
+          if (!state.lastHtml) return;
+          const blob = new Blob([state.lastHtml], { type: 'text/html;charset=utf-8' });
+          window.open(URL.createObjectURL(blob), '_blank', 'noopener');
+        };
+
+        /* Keyboard Shortcuts: Cmd/Ctrl+S -> Preview, Cmd/Ctrl+Shift+S -> Save */
+        addEventListener('keydown', e => {
+          if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+            e.preventDefault();
+            if (e.shiftKey) $('btn-save').click();
+            else refreshPreview();
+          }
+        });
+
+        /* ---------- Examples Loader ---------- */
+        async function loadExamplesList() {
+          const sel = $('ex-select');
+          try {
+            const { data } = await api('/api/examples', undefined, { allowError: true });
+            const list = Array.isArray(data) ? data : data.examples || [];
+            sel.innerHTML = `<option value="">${esc(tr('examplePick'))}</option>`;
+            for (const item of list) {
+              const name = typeof item === 'string' ? item : item.name || item.id || item.file;
+              const label = typeof item === 'string' ? item : biText(item.title) ? `${name} · ${biText(item.title)}` : name;
+              if (!name) continue;
+              const opt = document.createElement('option');
+              opt.value = name;
+              opt.textContent = label;
+              sel.appendChild(opt);
+            }
+          } catch {
+            sel.innerHTML = `<option value="">${esc(tr('examplePick'))}</option>`;
+          }
+        }
+        $('ex-select').onchange = async () => {
+          const name = $('ex-select').value;
+          if (!name) return;
+          try {
+            const { data } = await api('/api/example?name=' + encodeURIComponent(name));
+            const nextSpec = data.spec || data;
+            setSpecAndRefresh(nextSpec, data.file || `examples/${name}.json`);
+            showBanner(
+              state.lang === 'zh' ? `已载入示例：${name}` : `Loaded example: ${name}`,
+              'ok',
+              2500
+            );
+          } catch (e) {
+            showBanner(e.message, 'error');
+          }
+        };
+
+        /* ---------- Export (14 Formats) & One-Click Copy Experimental ---------- */
+        $('btn-export').onclick = async () => {
+          const spec = parseEditorSpec();
+          if (!spec) return;
+          const format = $('exp-fmt').value;
+          try {
+            const { data } = await api('/api/export', { spec, format });
+            const payload = data.content ?? data.text ?? '';
+            if (!payload) throw new Error(data.error || 'Empty export output');
+            const mime = data.mime || 'text/plain;charset=utf-8';
+            const blob = new Blob([payload], { type: mime });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = data.filename || `walkthrough.${format}`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+            showBanner(
+              state.lang === 'zh' ? `已导出 ${a.download}` : `Exported ${a.download}`,
+              'ok',
+              3000
+            );
+          } catch (e) {
+            showBanner(e.message, 'error');
+          }
+        };
+
+        $('btn-copy-exp').onclick = async () => {
+          const spec = parseEditorSpec();
+          if (!spec) return;
+          const format = $('copy-style').value || 'acs';
+          try {
+            const { data } = await api('/api/export', { spec, format });
+            const txt = data.text ?? data.content ?? '';
+            if (!txt) throw new Error('Empty experimental text');
+            const ok = await copyText(txt);
+            showBanner(
+              ok
+                ? `${format.toUpperCase()} ${tr('copied')} (${txt.length} chars)`
+                : state.lang === 'zh'
+                  ? '复制失败，请使用导出功能'
+                  : 'Copy failed; please use Export',
+              ok ? 'ok' : 'warn',
+              3500
+            );
+          } catch (e) {
+            showBanner(e.message, 'error');
+          }
+        };
+
+        /* ---------- Universal Multi-File Drag-and-Drop Importer ---------- */
+        const TEXT_EXTS = /\.(nmrium|jdx|dx|str|sdf|nmredata|xml|csv|tsv|txt|json|lsd)$/i;
+        const TEXT_NAMES = /^(acqus?|procs?|title|procpar|text|audita\.txt|pulseprogram)$/i;
+        const BIN_EXTS = /\.(jdf|fid|ser)$/i;
+        const BIN_NAMES = /^(1r|1i|2rr|2ri|2ir|2ii|fid|ser)$/i;
+
+        // Chunked 30 KB (exact multiple of 3 bytes) Uint8Array -> btoa encoding:
+        // zero intermediate padding, zero giant binary string concat, instant on multi-MB Bruker 1r/fid drops.
+        function arrayBufferToBase64(buf) {
+          const bytes = new Uint8Array(buf);
+          const len = bytes.length;
+          if (!len) return '';
+          const chunk = 30720; // 3 * 10240 (exact multiple of 3 bytes for seamless base64 chunking)
+          const parts = new Array(Math.ceil(len / chunk));
+          let idx = 0;
+          for (let i = 0; i < len; i += chunk) {
+            const sub = bytes.subarray(i, Math.min(i + chunk, len));
+            parts[idx++] = btoa(String.fromCharCode.apply(null, sub));
+          }
+          return parts.join('');
+        }
+
+        function looksBinary(buf) {
+          const bytes = new Uint8Array(buf, 0, Math.min(buf.byteLength, 2048));
+          let suspicious = 0;
+          for (let i = 0; i < bytes.length; i++) {
+            const b = bytes[i];
+            if (b === 0) return true;
+            if (b < 9 || (b > 13 && b < 32)) suspicious++;
+          }
+          return bytes.length > 0 && suspicious / bytes.length > 0.12;
+        }
+
+        function inferImportFormat(entries) {
+          const names = entries.map(e => e.base.toLowerCase());
+          if (names.some(n => n === '1r') || (names.some(n => /^acqus?$/.test(n)) && names.some(n => /^procs?$/.test(n))))
+            return 'bruker-1r';
+          if (names.some(n => /^acqus?$/.test(n)) && names.includes('fid')) return 'bruker-fid';
+          if (names.includes('procpar') || (names.includes('fid') && !names.some(n => /^acqus?$/.test(n))))
+            return 'varian-fid';
+          if (names.some(n => n.endsWith('.jdf'))) return 'jeol-jdf';
+          if (names.some(n => n.endsWith('.nmrium'))) return 'nmrium';
+          if (names.some(n => /\.(jdx|dx)$/.test(n))) return 'jcamp-dx';
+          if (names.some(n => n.endsWith('.str'))) return 'nmr-star';
+          if (names.some(n => /\.(sdf|nmredata)$/.test(n))) return 'nmredata';
+          if (names.some(n => n.endsWith('.xml'))) return 'bruker-xml';
+          if (names.some(n => /\.(csv|tsv)$/.test(n))) return 'mnova-csv';
+          return 'auto';
+        }
+
+        async function readDroppedItems(dataTransfer) {
+          const out = [];
+          const items = dataTransfer?.items;
+          if (items && items.length && typeof items[0].webkitGetAsEntry === 'function') {
+            async function walkEntry(entry, prefix = '') {
+              if (!entry) return;
+              if (entry.isFile) {
+                await new Promise(resolve => {
+                  entry.file(
+                    f => {
+                      out.push({ file: f, relPath: prefix + f.name, base: f.name });
+                      resolve();
+                    },
+                    () => resolve()
+                  );
+                });
+              } else if (entry.isDirectory) {
+                const reader = entry.createReader();
+                const readBatch = () =>
+                  new Promise(resolve => {
+                    reader.readEntries(async entries => {
+                      if (!entries.length) return resolve();
+                      for (const ent of entries) await walkEntry(ent, prefix + entry.name + '/');
+                      await readBatch();
+                      resolve();
+                    }, () => resolve());
+                  });
+                await readBatch();
+              }
+            }
+            for (const it of items) {
+              const entry = it.webkitGetAsEntry();
+              if (entry) await walkEntry(entry);
+            }
+          }
+          if (!out.length && dataTransfer?.files?.length) {
+            for (const f of dataTransfer.files) {
+              out.push({ file: f, relPath: f.webkitRelativePath || f.name, base: f.name });
+            }
+          }
+          return out;
+        }
+
+        async function handleImportFileList(entries) {
+          if (!entries.length) return;
+          const format = inferImportFormat(entries);
+          showBanner(
+            state.lang === 'zh'
+              ? `正在解析 ${entries.length} 个文件 (${format})…`
+              : `Importing ${entries.length} file(s) (${format})…`,
+            'info'
+          );
+          try {
+            const payload = { format, options: { label: entries.map(e => e.base).slice(0, 4).join(' + ') } };
+            if (entries.length === 1) {
+              const { file, base } = entries[0];
+              payload.filename = base;
+              const buf = await file.arrayBuffer();
+              const isBin = BIN_EXTS.test(base) || BIN_NAMES.test(base) || (!TEXT_EXTS.test(base) && !TEXT_NAMES.test(base) && looksBinary(buf));
+              if (isBin) payload.content_base64 = arrayBufferToBase64(buf);
+              else payload.content = new TextDecoder('utf-8').decode(buf);
+            } else {
+              const files = {};
+              const binaryKeys = [];
+              const decoder = new TextDecoder('utf-8');
+              const bufs = await Promise.all(entries.map(({ file }) => file.arrayBuffer()));
+              for (let idx = 0; idx < entries.length; idx++) {
+                const { base, relPath } = entries[idx];
+                const buf = bufs[idx];
+                const key = /^(acqus?|procs?|1r|1i|fid|title|procpar)$/i.test(base) ? base.toLowerCase() : base || relPath;
+                const isBin = BIN_EXTS.test(base) || BIN_NAMES.test(base) || (!TEXT_EXTS.test(base) && !TEXT_NAMES.test(base) && looksBinary(buf));
+                if (isBin) {
+                  files[key] = arrayBufferToBase64(buf);
+                  binaryKeys.push(key);
+                } else {
+                  files[key] = decoder.decode(buf);
+                }
+              }
+              payload.filename = entries[0].base;
+              payload.files = files;
+              payload.options.binaryKeys = binaryKeys;
+            }
+
+            let resp;
+            try {
+              resp = await api('/api/import-binary', payload);
+            } catch (e) {
+              if (e.status === 404 && payload.content) {
+                resp = await api('/api/import', payload);
+              } else {
+                throw e;
+              }
+            }
+            const res = resp.data.result || resp.data;
+            state.lastImport = res;
+            renderImportCard(res, format);
+            showBanner(
+              state.lang === 'zh' ? '文件解析完成，可一键插入到当前 Spec。' : 'File imported successfully. Ready to insert into spec.',
+              'ok',
+              3500
+            );
+          } catch (e) {
+            showBanner(e.message, 'error');
+          }
+        }
+
+        function extractImportedSpectra(res) {
+          if (!res) return [];
+          if (Array.isArray(res.spectra) && res.spectra.length) return res.spectra;
+          if (res.spectrum && typeof res.spectrum === 'object') return [res.spectrum];
+          // Build a minimal valid spectrum if parser returned raw ppm/re or fid
+          if (res.ppm && (res.re || res.real)) {
+            const ppm = toNumArray(res.ppm);
+            const ys = toNumArray(res.re || res.real);
+            const { min: lo, max: hi } = arrayMinMax(ppm);
+            return [{
+              id: 'imp_' + (res.nucleus || '1h').toLowerCase().replace(/[^a-z0-9]/g, ''),
+              kind: '1d',
+              nucleus: res.nucleus || '1H',
+              mhz: res.sfo1 || res.sfo1MHz || res.bfMHz || undefined,
+              range: [Number(hi.toFixed(2)), Number(lo.toFixed(2))],
+              peaks: res.peaks || [],
+              trace: res.trace || (ppm.length ? { xs: ppm.slice(0, 1200), ys: ys.slice(0, 1200) } : undefined),
+            }];
+          }
+          return [];
+        }
+
+        function extractImportedFid(res) {
+          if (!res) return null;
+          if (res.fid && (res.fid.re || res.fid.real)) return res.fid;
+          if (res.re && res.im && (res.swHz || res.sfo1 || res.sfo1MHz || res.grpdly !== undefined)) return res;
+          const spWithFid = (res.spectra || []).find(s => s.fid);
+          return spWithFid ? spWithFid.fid : null;
+        }
+
+        function renderImportCard(res, fmtHint) {
+          const spectra = extractImportedSpectra(res);
+          const fid = extractImportedFid(res);
+          const sources = [].concat(res.sources || (res.source ? [res.source] : []));
+          const peakCount = spectra.reduce((acc, s) => acc + (s.peaks?.length || 0), 0);
+          $('imp-badge').textContent = String(res.format || fmtHint || 'IMPORTED').toUpperCase();
+          $('imp-title').textContent = biText(res.title) || res.filename || biText(sources[0]?.label) || 'Imported NMR Dataset';
+          const metaParts = [
+            `spectra: ${spectra.length}`,
+            `peaks: ${peakCount}`,
+            fid ? `FID: ${toNumArray(fid.re || fid.real).length} pts` : null,
+            res.molecule?.atoms?.length ? `mol: ${res.molecule.atoms.length} atoms` : null,
+            sources[0]?.digest ? `sha256:${String(sources[0].digest).slice(0, 12)}` : null,
+          ].filter(Boolean);
+          $('imp-meta').textContent = metaParts.join(' · ');
+          $('btn-imp-fid').style.display = fid ? '' : 'none';
+          $('import-card').classList.add('show');
+        }
+
+        function mergeIntoSpec(res) {
+          const spec = parseEditorSpec();
+          if (!spec || !res) return;
+          const incomingSources = [].concat(res.sources || (res.source ? [res.source] : []));
+          const incomingSpectra = extractImportedSpectra(res);
+          spec.sources = Array.isArray(spec.sources) ? spec.sources : [];
+          spec.spectra = Array.isArray(spec.spectra) ? spec.spectra : [];
+
+          let addedSrc = 0, addedSp = 0;
+          const existingSrcIds = new Set(spec.sources.map(s => s.id).filter(Boolean));
+          const existingDigests = new Set(spec.sources.map(s => s.digest).filter(Boolean));
+          for (const q of incomingSources) {
+            if (!q || typeof q !== 'object') continue;
+            if (q.digest && existingDigests.has(q.digest)) continue;
+            const copy = JSON.parse(JSON.stringify(q));
+            if (copy.id && existingSrcIds.has(copy.id)) copy.id = copy.id + '_' + (spec.sources.length + 1);
+            if (copy.id) existingSrcIds.add(copy.id);
+            spec.sources.push(copy);
+            addedSrc++;
+          }
+
+          const existingSpIds = new Set(spec.spectra.map(s => s.id));
+          const existingPeakIds = new Set(spec.spectra.flatMap(s => (s.peaks || []).map(p => p.id)));
+          for (const sp of incomingSpectra) {
+            const copy = JSON.parse(JSON.stringify(sp));
+            let baseId = copy.id || ('sp_' + (spec.spectra.length + 1));
+            let nextId = baseId, n = 2;
+            while (existingSpIds.has(nextId)) nextId = `${baseId}_${n++}`;
+            copy.id = nextId;
+            existingSpIds.add(nextId);
+            if (Array.isArray(copy.peaks)) {
+              copy.peaks.forEach((p, idx) => {
+                let pid = p.id || `${nextId}_p${idx + 1}`;
+                let m = 2;
+                while (existingPeakIds.has(pid)) pid = `${p.id || nextId + '_p' + (idx + 1)}_${m++}`;
+                p.id = pid;
+                existingPeakIds.add(pid);
+              });
+            }
+            spec.spectra.push(copy);
+            addedSp++;
+          }
+          if (res.molecule?.atoms?.length && (!spec.molecule?.atoms?.length)) {
+            spec.molecule = res.molecule;
+          }
+          setSpecAndRefresh(spec);
+          showBanner(
+            state.lang === 'zh'
+              ? `已写入 ${addedSp} 张谱图与 ${addedSrc} 条溯源记录到当前 Spec。`
+              : `Inserted ${addedSp} spectrum(s) and ${addedSrc} source(s) into spec.`,
+            'ok',
+            3500
+          );
+        }
+
+        $('btn-imp-insert').onclick = () => mergeIntoSpec(state.lastImport);
+        $('btn-imp-copy').onclick = async () => {
+          if (!state.lastImport) return;
+          const ok = await copyText(JSON.stringify(state.lastImport, null, 2));
+          showBanner(ok ? tr('copied') : 'Copy failed', ok ? 'ok' : 'warn', 2500);
+        };
+        $('btn-imp-fid').onclick = () => {
+          const fid = extractImportedFid(state.lastImport);
+          if (!fid) return;
+          state.activeFid = fid;
+          state.fidProvenance = { simulated: Boolean(fid.simulated), source: state.lastImport?.source || state.lastImport?.sources?.[0] || null };
+          switchTab('dsp');
+          switchDspMode('fid');
+          updateFidSourceBadge();
+          drawFidTimeSvg(fid);
+          runProcessFid();
+        };
+        $('imp-close').onclick = () => $('import-card').classList.remove('show');
+
+        const dz = $('dropzone');
+        const fileInput = $('file-input');
+        $('btn-pick-files').onclick = e => { e.stopPropagation(); fileInput.click(); };
+        dz.onclick = () => fileInput.click();
+        dz.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); } });
+        fileInput.onchange = () => {
+          const entries = Array.from(fileInput.files || []).map(f => ({ file: f, relPath: f.name, base: f.name }));
+          fileInput.value = '';
+          handleImportFileList(entries);
+        };
+        ['dragenter', 'dragover'].forEach(ev => {
+          dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('dragover'); });
+        });
+        ['dragleave', 'drop'].forEach(ev => {
+          dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('dragover'); });
+        });
+        dz.addEventListener('drop', async e => {
+          const entries = await readDroppedItems(e.dataTransfer);
+          handleImportFileList(entries);
+        });
+
+        /* ---------- Live Reference Database Fetch Bar ---------- */
+        async function runDbFetch() {
+          const database = $('db-select').value;
+          const query = $('db-query').value.trim();
+          if (!query) {
+            showBanner(state.lang === 'zh' ? '请输入检索关键词或条目 ID' : 'Enter a query or database ID first', 'warn', 2500);
+            return;
+          }
+          $('btn-fetch').disabled = true;
+          showBanner(
+            state.lang === 'zh' ? `正在从 ${database.toUpperCase()} 检索 "${query}"…` : `Fetching "${query}" from ${database.toUpperCase()}…`,
+            'info'
+          );
+          try {
+            const { data } = await api('/api/fetch', { database, query });
+            const res = data.result || data;
+            if (res?.error) throw new Error(res.error);
+            state.lastFetch = res;
+            const spectra = extractImportedSpectra(res);
+            const sources = [].concat(res.sources || (res.source ? [res.source] : []));
+            const peaks = spectra.reduce((a, s) => a + (s.peaks?.length || 0), 0);
+            $('fetch-badge').textContent = database.toUpperCase();
+            $('fetch-title').textContent = biText(res.title) || res.name || res.id || query;
+            const meta = [
+              res.formula ? `Formula: ${res.formula}` : null,
+              res.smiles ? `SMILES: ${res.smiles}` : null,
+              `spectra: ${spectra.length}`,
+              `peaks: ${peaks}`,
+              sources[0]?.url || res.url || null,
+            ].filter(Boolean);
+            $('fetch-meta').textContent = meta.join(' · ');
+            $('fetch-card').classList.add('show');
+            showBanner(
+              state.lang === 'zh' ? `${database.toUpperCase()} 检索成功` : `${database.toUpperCase()} fetch complete`,
+              'ok',
+              3000
+            );
+          } catch (e) {
+            showBanner(
+              (state.lang === 'zh' ? `离线或远程数据库检索失败 (${database}): ` : `Database fetch failed (${database}, offline or unavailable): `) + e.message,
+              'warn'
+            );
+          } finally {
+            $('btn-fetch').disabled = false;
+          }
+        }
+        $('btn-fetch').onclick = runDbFetch;
+        $('db-query').addEventListener('keydown', e => { if (e.key === 'Enter') runDbFetch(); });
+        $('btn-fetch-insert').onclick = () => mergeIntoSpec(state.lastFetch);
+        $('btn-fetch-copy').onclick = async () => {
+          if (!state.lastFetch) return;
+          const ok = await copyText(JSON.stringify(state.lastFetch, null, 2));
+          showBanner(ok ? tr('copied') : 'Copy failed', ok ? 'ok' : 'warn', 2500);
+        };
+        $('fetch-close').onclick = () => $('fetch-card').classList.remove('show');
+
+        /* ---------- TAB 2: Interactive 2D Molecule Editor & Δδ Heatmap ---------- */
+        const ELEM_COLOR = {
+          C: '#94a3b8',
+          O: '#f87171',
+          N: '#60a5fa',
+          F: '#34d399',
+          Cl: '#4ade80',
+          Br: '#fb923c',
+          S: '#facc15',
+          P: '#c084fc',
+          H: '#cbd5e1',
+        };
+        function atomElement(a) {
+          const raw = String(a.label || a.el || a.id || 'C');
+          const m = raw.match(/^(Cl|Br|Si|[A-Z])/);
+          return m ? m[1] : 'C';
+        }
+        function heatColorForAtom(atomId) {
+          const hm = state.verifyData?.comparison?.perAtomHeatmap?.[atomId];
+          if (!hm) return null;
+          if (hm.color) return hm.color;
+          if (hm.status === 'conflict') return '#ef4444';
+          if (hm.status === 'warn') return '#f59e0b';
+          return '#22c55e';
+        }
+
+        function drawEditorMol() {
+          const m = state.spec?.molecule;
+          if (!m?.atoms?.length) {
+            molSvg.innerHTML = `<text x="0" y="0" text-anchor="middle" fill="var(--muted)" font-size="0.45">No molecule.atoms</text>`;
+            molSvg.setAttribute('viewBox', '-4 -3 8 6');
+            return;
+          }
+          const xs = m.atoms.map(a => Number(a.x) || 0);
+          const ys = m.atoms.map(a => Number(a.y) || 0);
+          const pad = 1.35;
+          const rx = arrayMinMax(xs), ry = arrayMinMax(ys);
+          const minX = rx.min - pad, maxX = rx.max + pad;
+          const minY = ry.min - pad, maxY = ry.max + pad;
+          const vw = Math.max(4, maxX - minX);
+          const vh = Math.max(3, maxY - minY);
+          molSvg.setAttribute('viewBox', `${minX} ${minY} ${vw} ${vh}`);
+          const scale = Math.max(vw, vh) / 10;
+          const byId = Object.fromEntries(m.atoms.map(a => [a.id, a]));
+          const bondStroke = state.theme === 'dark' ? '#8ea2bc' : '#475569';
+          let svg = '';
+
+          for (const b of m.bonds || []) {
+            const a = byId[b.a], c = byId[b.b];
+            if (!a || !c) continue;
+            const dx = c.x - a.x, dy = c.y - a.y;
+            const len = Math.hypot(dx, dy) || 1;
+            const nx = (-dy / len) * 0.08 * scale;
+            const ny = (dx / len) * 0.08 * scale;
+            const sw = (0.075 * scale).toFixed(3);
+            if (b.stereo === 'up') {
+              const wx = (-dy / len) * 0.14 * scale, wy = (dx / len) * 0.14 * scale;
+              svg += `<polygon points="${a.x},${a.y} ${c.x + wx},${c.y + wy} ${c.x - wx},${c.y - wy}" fill="${bondStroke}" opacity="0.9"/>`;
+            } else if (b.stereo === 'down') {
+              for (let k = 1; k <= 5; k++) {
+                const t = k / 6;
+                const mx = a.x + dx * t, my = a.y + dy * t;
+                const w = 0.14 * scale * t;
+                svg += `<line x1="${mx + (-dy / len) * w}" y1="${my + (dx / len) * w}" x2="${mx - (-dy / len) * w}" y2="${my - (dx / len) * w}" stroke="${bondStroke}" stroke-width="${(0.055 * scale).toFixed(3)}"/>`;
+              }
+            } else if (b.order === 2 || b.stereo === 'aromatic') {
+              const dash = b.stereo === 'aromatic' ? ` stroke-dasharray="${(0.14 * scale).toFixed(2)} ${(0.1 * scale).toFixed(2)}"` : '';
+              svg += `<line x1="${a.x + nx}" y1="${a.y + ny}" x2="${c.x + nx}" y2="${c.y + ny}" stroke="${bondStroke}" stroke-width="${sw}"/>`;
+              svg += `<line x1="${a.x - nx}" y1="${a.y - ny}" x2="${c.x - nx}" y2="${c.y - ny}" stroke="${bondStroke}" stroke-width="${sw}"${dash}/>`;
+            } else if (b.order === 3) {
+              svg += `<line x1="${a.x}" y1="${a.y}" x2="${c.x}" y2="${c.y}" stroke="${bondStroke}" stroke-width="${sw}"/>`;
+              svg += `<line x1="${a.x + nx * 1.4}" y1="${a.y + ny * 1.4}" x2="${c.x + nx * 1.4}" y2="${c.y + ny * 1.4}" stroke="${bondStroke}" stroke-width="${sw}"/>`;
+              svg += `<line x1="${a.x - nx * 1.4}" y1="${a.y - ny * 1.4}" x2="${c.x - nx * 1.4}" y2="${c.y - ny * 1.4}" stroke="${bondStroke}" stroke-width="${sw}"/>`;
+            } else {
+              svg += `<line x1="${a.x}" y1="${a.y}" x2="${c.x}" y2="${c.y}" stroke="${bondStroke}" stroke-width="${sw}"/>`;
+            }
+          }
+
+          const r = 0.24 * scale;
+          const fs = 0.26 * scale;
+          const idFs = 0.21 * scale;
+          const ink = state.theme === 'dark' ? '#f8fafc' : '#0f172a';
+          const bgFill = state.theme === 'dark' ? '#111927' : '#ffffff';
+
+          for (const a of m.atoms) {
+            const el = atomElement(a);
+            const hmCol = state.heatmapOn ? heatColorForAtom(a.id) : null;
+            const fill = hmCol || ELEM_COLOR[el] || '#60a5fa';
+            const halo = hmCol
+              ? `<circle cx="${a.x}" cy="${a.y}" r="${(r * 1.75).toFixed(3)}" fill="${hmCol}" opacity="0.25"/>`
+              : '';
+            const lbl = a.label || a.id;
+            svg += `<g data-aid="${esc(a.id)}" style="cursor:grab">
+              ${halo}
+              <circle cx="${a.x}" cy="${a.y}" r="${r.toFixed(3)}" fill="${bgFill}" stroke="${fill}" stroke-width="${(0.08 * scale).toFixed(3)}"/>
+              <text x="${a.x}" y="${(a.y + fs * 0.35).toFixed(3)}" font-size="${fs.toFixed(3)}" font-weight="700" text-anchor="middle" fill="${fill}">${esc(lbl.length <= 4 ? lbl : el)}</text>
+              <text x="${a.x}" y="${(a.y - r - 0.1 * scale).toFixed(3)}" font-size="${idFs.toFixed(3)}" text-anchor="middle" fill="${ink}" opacity="0.82">${esc(a.id)}</text>
+            </g>`;
+          }
+          molSvg.innerHTML = svg;
+        }
+
+        function showMolTooltip(atomId, clientX, clientY) {
+          const atom = state.spec?.molecule?.atoms?.find(a => a.id === atomId);
+          if (!atom) return;
+          const hm = state.verifyData?.comparison?.perAtomHeatmap?.[atomId];
+          const predAtom = state.verifyData?.shifts?.atoms?.[atomId];
+          let html = `<div class="mt-id">${esc(atom.id)} (${esc(atom.label || atomElement(atom))})</div>`;
+          html += `<div style="color:var(--muted);font-family:var(--mono)">x=${atom.x}, y=${atom.y}</div>`;
+          if (hm) {
+            const badgeCls = hm.status === 'conflict' ? 'bad' : hm.status === 'warn' ? 'warn' : 'ok';
+            html += `<div style="margin-top:3px"><span class="pill ${badgeCls}">${esc(hm.status.toUpperCase())}</span> <span class="pill prov">PREDICTED</span></div>`;
+            if (hm.c13) html += `<div>¹³C: exp <b>${hm.c13.observed}</b> vs pred <b>${hm.c13.predicted}</b> (Δδ ${hm.c13.delta >= 0 ? '+' : ''}${hm.c13.delta} ppm)</div>`;
+            if (hm.h1) html += `<div>¹H: exp <b>${hm.h1.observed}</b> vs pred <b>${hm.h1.predicted}</b> (Δδ ${hm.h1.delta >= 0 ? '+' : ''}${hm.h1.delta} ppm)</div>`;
+          } else if (predAtom) {
+            if (predAtom.c13) html += `<div>¹³C pred: <b>${predAtom.c13.shift} ppm</b></div>`;
+            if (predAtom.h1) html += `<div>¹H pred: <b>${predAtom.h1.shift} ppm</b></div>`;
+          }
+          const hose = hm?.c13?.hoseCode || hm?.h1?.hoseCode || predAtom?.hoseCode;
+          if (hose) html += `<div class="mt-hose">HOSE: ${esc(hose)}</div>`;
+          molTip.innerHTML = html;
+          const rect = $('mol-stage').getBoundingClientRect();
+          molTip.style.left = Math.min(rect.width - 240, Math.max(8, clientX - rect.left + 12)) + 'px';
+          molTip.style.top = Math.min(rect.height - 90, Math.max(8, clientY - rect.top + 12)) + 'px';
+          molTip.classList.add('show');
+        }
+
+        let molDragRaf = 0;
+        let molDragEv = null;
+        molSvg.addEventListener('pointerdown', e => {
+          const g = e.target.closest('[data-aid]');
+          if (!g) return;
+          state.dragId = g.dataset.aid;
+          state.dragMoved = false;
+          molSvg.setPointerCapture?.(e.pointerId);
+        });
+        molSvg.addEventListener('pointermove', e => {
+          if (state.dragId && state.spec?.molecule) {
+            molDragEv = { clientX: e.clientX, clientY: e.clientY };
+            if (!molDragRaf) {
+              molDragRaf = requestAnimationFrame(() => {
+                molDragRaf = 0;
+                const ev = molDragEv;
+                molDragEv = null;
+                if (!ev || !state.dragId || !state.spec?.molecule) return;
+                const ctm = molSvg.getScreenCTM();
+                if (!ctm) return;
+                const pt = molSvg.createSVGPoint();
+                pt.x = ev.clientX;
+                pt.y = ev.clientY;
+                const loc = pt.matrixTransform(ctm.inverse());
+                const atom = state.spec.molecule.atoms.find(a => a.id === state.dragId);
+                if (atom) {
+                  atom.x = Number(loc.x.toFixed(3));
+                  atom.y = Number(loc.y.toFixed(3));
+                  state.dragMoved = true;
+                  drawEditorMol();
+                  showMolTooltip(atom.id, ev.clientX, ev.clientY);
+                }
+              });
+            }
+            return;
+          }
+          const g = e.target.closest('[data-aid]');
+          if (g) showMolTooltip(g.dataset.aid, e.clientX, e.clientY);
+          else molTip.classList.remove('show');
+        });
+        molSvg.addEventListener('pointerleave', () => {
+          if (!state.dragId) molTip.classList.remove('show');
+        });
+        addEventListener('pointerup', () => {
+          if (!state.dragId) return;
+          const moved = state.dragMoved;
+          state.dragId = null;
+          state.dragMoved = false;
+          if (moved && state.spec) {
+            ed.value = JSON.stringify(state.spec, null, 2);
+            refreshPreview();
+          }
+        });
+
+        $('btn-smiles').onclick = async () => {
+          const smiles = $('smiles-input').value.trim();
+          const spec = parseEditorSpec();
+          if (!smiles || !spec) return;
+          try {
+            let resp;
+            try {
+              resp = await api('/api/smiles', { smiles });
+            } catch (e) {
+              if (e.status === 404) resp = await api('/api/layout', { smiles });
+              else throw e;
+            }
+            const mol = resp.data.molecule || resp.data.result?.molecule;
+            if (!mol?.atoms?.length) throw new Error(resp.data.error || 'No 2D layout generated');
+            spec.molecule = mol;
+            setSpecAndRefresh(spec);
+            showBanner(
+              state.lang === 'zh' ? `SMILES 2D 布局已生成（${mol.atoms.length} 个原子）` : `2D layout generated (${mol.atoms.length} atoms)`,
+              'ok',
+              3000
+            );
+          } catch (e) {
+            showBanner(e.message, 'error');
+          }
+        };
+
+        $('btn-mol-fit').onclick = () => {
+          const spec = parseEditorSpec();
+          const atoms = spec?.molecule?.atoms;
+          if (!atoms?.length) return;
+          const xs = atoms.map(a => a.x), ys = atoms.map(a => a.y);
+          const rx = arrayMinMax(xs), ry = arrayMinMax(ys);
+          const cx = (rx.min + rx.max) / 2;
+          const cy = (ry.min + ry.max) / 2;
+          for (const a of atoms) {
+            a.x = Number((a.x - cx).toFixed(3));
+            a.y = Number((a.y - cy).toFixed(3));
+          }
+          setSpecAndRefresh(spec);
+        };
+
+        async function toggleHeatmap(forceOn) {
+          const next = forceOn !== undefined ? Boolean(forceOn) : !state.heatmapOn;
+          if (next && !state.verifyData) {
+            await runVerify({ silentTab: true });
+          }
+          state.heatmapOn = next;
+          $('btn-heatmap').setAttribute('aria-pressed', next ? 'true' : 'false');
+          $('btn-heatmap').classList.toggle('primary', next);
+          $('hm-legend').style.display = next ? 'inline-flex' : 'none';
+          drawEditorMol();
+        }
+        $('btn-heatmap').onclick = () => toggleHeatmap();
+
+        /* ---------- TAB 3: Verify & DP4+ ---------- */
+        async function runVerify(opts = {}) {
+          const spec = parseEditorSpec();
+          if (!spec) return null;
+          const signal = nextSignal('verify');
+          $('btn-run-verify').disabled = true;
+          try {
+            const { data } = await api(
+              '/api/verify',
+              {
+                spec,
+                candidates: spec.candidates,
+                noe_restraints: spec.noe_restraints,
+              },
+              { signal }
+            );
+            if (signal.aborted) return null;
+            state.verifyData = data;
+            renderVerifyResults(data);
+            if (state.heatmapOn) drawEditorMol();
+            if (!opts.silentTab) {
+              showBanner(
+                state.lang === 'zh' ? 'Verify & DP4+ 计算完成（所有预测均标记为 PREDICTED / DERIVED）' : 'Verify & DP4+ complete (all computed values tagged PREDICTED / DERIVED)',
+                'ok',
+                3000
+              );
+            }
+            return data;
+          } catch (e) {
+            if (isAbortError(e)) return null;
+            showBanner(e.message, 'error');
+            return null;
+          } finally {
+            if (inflight.verify?.signal === signal) $('btn-run-verify').disabled = false;
+          }
+        }
+
+        function fmtStat(v, digits = 2) {
+          return Number.isFinite(v) ? Number(v).toFixed(digits) : '—';
+        }
+
+        function renderVerifyResults(data) {
+          const body = $('verify-body');
+          const cmp = data.comparison || {};
+          const c13 = cmp.c13 || {};
+          const h1 = cmp.h1 || {};
+          const dp4 = data.dp4 || null;
+          const fuzzy = data.fuzzy || null;
+          const stereo = data.stereo || null;
+
+          let html = '';
+
+          // 1. 13C / 1H KPI Cards
+          html += `<div class="kpi-grid">
+            <div class="kpi-card">
+              <h4><span>¹³C Shift Fit</span><span class="pill prov">n=${c13.n ?? 0}</span></h4>
+              <div class="kpi-nums">
+                <div class="kpi-cell"><div class="kl">MAE</div><div class="kv">${fmtStat(c13.MAE, 2)}</div></div>
+                <div class="kpi-cell"><div class="kl">RMSD</div><div class="kv">${fmtStat(c13.RMSD, 2)}</div></div>
+                <div class="kpi-cell"><div class="kl">R²</div><div class="kv">${fmtStat(c13.R2, 4)}</div></div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <h4><span>¹H Shift Fit</span><span class="pill prov">n=${h1.n ?? 0}</span></h4>
+              <div class="kpi-nums">
+                <div class="kpi-cell"><div class="kl">MAE</div><div class="kv">${fmtStat(h1.MAE, 3)}</div></div>
+                <div class="kpi-cell"><div class="kl">RMSD</div><div class="kv">${fmtStat(h1.RMSD, 3)}</div></div>
+                <div class="kpi-cell"><div class="kl">R²</div><div class="kv">${fmtStat(h1.R2, 4)}</div></div>
+              </div>
+            </div>
+          </div>`;
+
+          // 2. DP4+ Candidate Isomers
+          const ranked = dp4?.ranked || dp4?.candidates || [];
+          html += `<div class="card">
+            <div class="card-title">
+              <span>DP4+ &amp; Unified Verify ${state.lang === 'zh' ? '候选异构体' : 'Candidates'}</span>
+              <span class="pill prov">PREDICTED</span>
+            </div>`;
+          if (ranked.length) {
+            html += `<div style="display:flex;flex-direction:column;gap:6px">`;
+            ranked.forEach((c, idx) => {
+              const prob = Number(c.DP4plus_prob ?? c.dp4Plus ?? c.DP4_prob ?? 0);
+              const isWin = idx === 0 && ranked.length > 1;
+              html += `<div class="dp4-row ${isWin ? 'winner' : ''}">
+                <div class="dp4-head">
+                  <span>${isWin ? '★ ' : ''}${esc(biText(c.name) || c.id || `Cand ${idx + 1}`)}</span>
+                  <span class="pill ${isWin ? 'ok' : 'info'}">DP4+ ${prob.toFixed(1)}%</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width:${Math.max(1, Math.min(100, prob))}%;background:${isWin ? 'var(--ok)' : 'var(--accent)'}"></div></div>
+                <div class="dp4-sub">
+                  <span>uDP4+: ${fmtStat(c.uDP4plus_prob, 1)}%</span>
+                  <span>sDP4+: ${fmtStat(c.sDP4plus_prob, 1)}%</span>
+                  <span>¹H: ${fmtStat(c.H_prob, 1)}%</span>
+                  <span>¹³C: ${fmtStat(c.C_prob, 1)}%</span>
+                  ${c.verifyScore != null ? `<span>Verify: <b>${fmtStat(c.verifyScore, 1)}</b></span>` : ''}
+                </div>
+              </div>`;
+            });
+            html += `</div>`;
+          } else {
+            html += `<div style="color:var(--muted);font-size:12px">${state.lang === 'zh' ? '当前 spec 未配置 candidates[] 异构体列表。可在 JSON 中添加候选结构进行 DP4+ 排序。' : 'No candidates[] present in spec. Add candidate isomers to compute DP4+ probabilities.'}</div>`;
+          }
+          html += `</div>`;
+
+          // 3. HOSE Codes & Δδ Bars
+          const atomRows = [...(c13.atoms || []), ...(h1.atoms || [])];
+          html += `<div class="card">
+            <div class="card-title">
+              <span>HOSE Codes &amp; Δδ ${state.lang === 'zh' ? '逐原子偏差' : 'Per-Atom Deviations'}</span>
+              <span class="pill prov">PREDICTED · HOSE</span>
+            </div>`;
+          if (atomRows.length) {
+            html += `<div style="display:flex;flex-direction:column;gap:4px;max-height:210px;overflow:auto">`;
+            for (const a of atomRows) {
+              const col = a.status === 'conflict' ? '#ef4444' : a.status === 'warn' ? '#f59e0b' : '#22c55e';
+              const maxScale = a.nucleus === '13C' ? 12 : 1.2;
+              const pct = Math.max(4, Math.min(100, (Math.abs(a.delta || 0) / maxScale) * 100));
+              html += `<div class="delta-row" data-focus-atom="${esc(a.atomId)}">
+                <strong>${esc(a.atomId)}</strong>
+                <span>${esc(a.nucleus)} ${fmtStat(a.observed, a.nucleus === '13C' ? 1 : 2)}→${fmtStat(a.predicted, a.nucleus === '13C' ? 1 : 2)}</span>
+                <div class="delta-bar-wrap"><div class="delta-bar" style="width:${pct}%;background:${col}"></div></div>
+                <span style="text-align:right;color:${col}">${a.delta >= 0 ? '+' : ''}${fmtStat(a.delta, a.nucleus === '13C' ? 1 : 2)}</span>
+                ${a.hoseCode ? `<div class="delta-hose">${esc(a.hoseCode)}</div>` : ''}
+              </div>`;
+            }
+            html += `</div>`;
+          } else {
+            html += `<div style="color:var(--muted);font-size:12px">${state.lang === 'zh' ? '未匹配到带归属的原子化学位移。' : 'No assigned atom chemical shifts matched.'}</div>`;
+          }
+          html += `</div>`;
+
+          // 4. Fuzzy HMBC 4J / Conflict Alerts
+          const fDiags = fuzzy?.diagnostics || fuzzy?.items || [];
+          html += `<div class="card">
+            <div class="card-title">
+              <span>${state.lang === 'zh' ? '模糊 HMBC (4J) 与相关性核查' : 'Fuzzy HMBC (4J) & Correlation Audit'}</span>
+              <span class="pill ${fuzzy?.conflictCount ? 'bad' : fuzzy?.fuzzyCount ? 'warn' : 'ok'}">
+                ${fuzzy ? `${Math.round((fuzzy.satisfactionRate ?? 1) * 100)}% · ${fuzzy.fuzzyCount ?? 0} fuzzy / ${fuzzy.conflictCount ?? 0} conflict` : 'N/A'}
+              </span>
+            </div>`;
+          const alerts = fDiags.filter(d => (d.status !== 'standard' && d.status !== 'ok') || d.nonStandard);
+          if (alerts.length) {
+            html += `<div class="diag-list">` + alerts
+              .map(d => `<div class="diag-item ${d.status === 'conflict' ? 'error' : 'warn'}" style="cursor:default">
+                <div class="di-head">
+                  <span class="pill ${d.status === 'conflict' ? 'bad' : 'warn'}">${esc(String(d.kind || '').toUpperCase())} ${d.jBonds ? d.jBonds + 'J' : ''}</span>
+                  <span class="di-ptr">${esc(d.from)} → ${esc(d.to)}</span>
+                  <span class="di-code">${esc(d.motif || d.status)}</span>
+                </div>
+                <div class="di-msg">${esc(biText(d.rationale) || d.message || '')}</div>
+              </div>`)
+              .join('') + `</div>`;
+          } else {
+            html += `<div class="chip ok">${state.lang === 'zh' ? `✓ 全部 ${fDiags.length} 条 2D/步骤相关性符合标准键程` : `✓ All ${fDiags.length} correlations satisfy standard bond paths`}</div>`;
+          }
+          html += `</div>`;
+
+          // 5. NOE / Karplus Stereo Summary
+          const noeRestraints = stereo?.noe?.restraints || stereo?.restraints || [];
+          html += `<div class="card">
+            <div class="card-title">
+              <span>${state.lang === 'zh' ? 'NOE / Karplus 立体化学摘要' : 'NOE / Karplus Stereo Summary'}</span>
+              <span class="pill prov">DERIVED</span>
+            </div>`;
+          if (noeRestraints.length || stereo?.analysis) {
+            if (noeRestraints.length) {
+              html += `<div class="chip-row">` + noeRestraints
+                .map(r => `<span class="chip info">${esc(r.from || r.pair?.[0])}↔${esc(r.to || r.pair?.[1])}: ${r.distanceA != null ? Number(r.distanceA).toFixed(2) + ' Å' : esc(r.strength || 'NOE')} [${r.lowerA ?? '?'}–${r.upperA ?? '?'}]</span>`)
+                .join('') + `</div>`;
+            }
+            if (stereo?.analysis?.rationale || stereo?.stereochemistry?.rationale) {
+              html += `<div style="margin-top:5px;font-size:12px">${esc(biText(stereo.analysis?.rationale || stereo.stereochemistry?.rationale))}</div>`;
+            }
+            const stereoCands = stereo?.stereochemistry?.candidates || stereo?.stereochemistry?.ranked || [];
+            if (stereoCands.length) {
+              html += `<div class="chip-row" style="margin-top:5px">` + stereoCands
+                .map(c => `<span class="chip ok">${esc(biText(c.name) || c.id)}: ${fmtStat(c.probability ?? c.prob, 1)}%</span>`)
+                .join('') + `</div>`;
+            }
+          } else {
+            html += `<div style="color:var(--muted);font-size:12px">${state.lang === 'zh' ? '当前 spec 未提供 noe_restraints[] 或立体偶合约束。' : 'No noe_restraints[] or Karplus stereo constraints in current spec.'}</div>`;
+          }
+          html += `</div>`;
+
+          body.innerHTML = html;
+          body.querySelectorAll('[data-focus-atom]').forEach(row => {
+            row.onclick = () => {
+              switchTab('mol');
+              toggleHeatmap(true);
+            };
+          });
+        }
+
+        $('btn-run-verify').onclick = () => runVerify();
+        $('btn-verify-heatmap').onclick = async () => {
+          switchTab('mol');
+          await toggleHeatmap(true);
+        };
+
+        /* ---------- TAB 4: FID, GSD & DNMR Workbench ---------- */
+        function get1DSpectra() {
+          return (state.spec?.spectra || []).filter(s => !s.kind || s.kind === '1d');
+        }
+        function getSelected1DSpec() {
+          const id = $('dsp-spec-select').value;
+          const list = get1DSpectra();
+          return list.find(s => s.id === id) || list[0] || null;
+        }
+        function syncDspSpectrumList() {
+          const sel = $('dsp-spec-select');
+          const prev = sel.value;
+          const list = get1DSpectra();
+          sel.innerHTML = '';
+          for (const sp of list) {
+            const opt = document.createElement('option');
+            opt.value = sp.id;
+            opt.textContent = `${sp.id} · ${sp.nucleus}${sp.mhz ? ' (' + sp.mhz + ' MHz)' : ''}`;
+            sel.appendChild(opt);
+          }
+          if (prev && list.some(s => s.id === prev)) sel.value = prev;
+          const sp = getSelected1DSpec();
+          if (sp?.fid && !state.activeFid) {
+            state.activeFid = sp.fid;
+            state.fidProvenance = { simulated: Boolean(sp.fid.simulated), src: sp.fid.src || sp.src || null };
+          }
+          updateFidSourceBadge();
+        }
+        $('dsp-spec-select').onchange = () => {
+          const sp = getSelected1DSpec();
+          if (sp?.fid) {
+            state.activeFid = sp.fid;
+            state.fidProvenance = { simulated: Boolean(sp.fid.simulated), src: sp.fid.src || sp.src || null };
+            drawFidTimeSvg(sp.fid);
+          }
+          updateFidSourceBadge();
+        };
+
+        function updateFidSourceBadge() {
+          const p = $('fid-source-pill');
+          if (!state.activeFid) {
+            p.className = 'pill warn';
+            p.textContent = 'NO FID';
+          } else if (state.fidProvenance?.simulated || state.activeFid?.provenance?.simulated || state.activeFid?.simulated) {
+            p.className = 'pill prov';
+            p.textContent = 'SIMULATED FID';
+          } else {
+            p.className = 'pill ok';
+            p.textContent = 'MEASURED FID';
+          }
+        }
+
+        function polylinePath(xs, ys, xMap, yMap, maxPts = 600) {
+          const n = Math.min(xs.length, ys.length);
+          if (!n) return '';
+          const step = Math.max(1, Math.floor(n / maxPts));
+          let d = '';
+          for (let i = 0; i < n; i += step) {
+            const px = xMap(xs[i], i).toFixed(1);
+            const py = yMap(ys[i], i).toFixed(1);
+            d += (i === 0 ? 'M' : 'L') + px + ' ' + py;
+          }
+          return d;
+        }
+
+        function drawFidTimeSvg(fid) {
+          const svg = $('svg-fid-time');
+          const re = toNumArray(fid?.re || fid?.real);
+          const im = toNumArray(fid?.im || fid?.imag);
+          if (!re.length) {
+            svg.innerHTML = `<text x="220" y="52" text-anchor="middle" fill="var(--muted)" font-size="11">No time-domain FID loaded</text>`;
+            return;
+          }
+          let maxA = 1e-9;
+          for (let i = 0; i < re.length; i++) maxA = Math.max(maxA, Math.abs(re[i]), Math.abs(im[i] || 0));
+          const xMap = (_, i) => 12 + (i / Math.max(1, re.length - 1)) * 416;
+          const yMap = v => 50 - (v / maxA) * 40;
+          const idx = re.map((_, i) => i);
+          const dIm = im.length ? polylinePath(idx, im, xMap, yMap, 500) : '';
+          const dRe = polylinePath(idx, re, xMap, yMap, 500);
+          $('fid-time-meta').textContent = `${re.length} pts · SW=${Math.round(fid.swHz || 0)} Hz${fid.grpdly ? ' · GRPDLY=' + Number(fid.grpdly).toFixed(1) : ''}`;
+          svg.innerHTML = `
+            <line x1="12" y1="50" x2="428" y2="50" stroke="var(--line)" stroke-dasharray="2 3"/>
+            ${dIm ? `<path d="${dIm}" fill="none" stroke="var(--muted)" stroke-width="0.8" opacity="0.45"/>` : ''}
+            <path d="${dRe}" fill="none" stroke="var(--accent)" stroke-width="1.2"/>
+          `;
+        }
+
+        function drawFidFreqSvg(proc) {
+          const svg = $('svg-fid-freq');
+          const ppm = toNumArray(proc?.ppm);
+          const real = toNumArray(proc?.real || proc?.re);
+          if (!ppm.length || !real.length) {
+            svg.innerHTML = `<text x="220" y="68" text-anchor="middle" fill="var(--muted)" font-size="11">Run Process FID to view frequency spectrum</text>`;
+            return;
+          }
+          const { min: lo, max: hi } = arrayMinMax(ppm);
+          const span = hi - lo || 1;
+          const { min: yMin, max: yMax } = arrayMinMax(real);
+          const ySpan = (yMax - yMin) || 1;
+          const xMap = x => 14 + ((hi - x) / span) * 412;
+          const yMap = y => 112 - ((y - yMin) / ySpan) * 96;
+          const d = polylinePath(ppm, real, xMap, yMap, 700);
+          const p = proc.paramsApplied || {};
+          $('fid-freq-meta').textContent = `ph0=${fmtStat(p.ph0Deg, 1)}° ph1=${fmtStat(p.ph1Deg, 1)}°${p.baseline ? ' · ALS' : ''} · N=${ppm.length}`;
+          let ticks = '';
+          for (let k = 0; k <= 5; k++) {
+            const v = hi - (span * k) / 5;
+            const x = xMap(v).toFixed(1);
+            ticks += `<line x1="${x}" y1="115" x2="${x}" y2="119" stroke="var(--line)"/><text x="${x}" y="130" text-anchor="middle" font-size="9.5" fill="var(--muted)">${v.toFixed(1)}</text>`;
+          }
+          svg.innerHTML = `
+            <line x1="14" y1="115" x2="426" y2="115" stroke="var(--line)"/>
+            <path d="${d}" fill="none" stroke="var(--ok)" stroke-width="1.25"/>
+            ${ticks}
+          `;
+        }
+
+        ['fid-lb', 'fid-ph0', 'fid-ph1', 'gsd-max'].forEach(id => {
+          $(id).oninput = () => ($(id + '-val').textContent = $(id).value);
+        });
+
+        async function runSynthesizeFid() {
+          const sp = getSelected1DSpec();
+          if (!sp?.peaks?.length) {
+            showBanner(state.lang === 'zh' ? '当前没有包含峰列表的 1D 谱图可用于合成练习 FID' : 'No 1D spectrum with peaks available to synthesize practice FID', 'warn', 3000);
+            return;
+          }
+          const preset = $('fid-preset').value;
+          const swPpm = Math.abs((sp.range?.[0] ?? 12) - (sp.range?.[1] ?? 0)) || 12;
+          const bf = sp.mhz || (sp.nucleus === '13C' ? 100.6 : 400);
+          const payload = {
+            peaks: sp.peaks,
+            sfo1MHz: bf,
+            bfMHz: bf,
+            swHz: Math.max(1200, swPpm * bf),
+            o1p: ((sp.range?.[0] ?? 12) + (sp.range?.[1] ?? 0)) / 2,
+            nPoints: 1024,
+            nucleus: sp.nucleus,
+            ph0Deg: preset === 'twisted' ? 65 : 0,
+            ph1Deg: preset === 'twisted' ? -35 : 0,
+            grpdly: preset === 'bruker' ? 67.9842 : 0,
+            noiseLevel: preset === 'noisy' ? 0.08 : 0.005,
+            noise: preset === 'noisy' ? 0.08 : 0.005,
+          };
+          const signal = nextSignal('dsp-fid');
+          try {
+            const { data } = await api('/api/dsp', { action: 'synthesize_fid', payload }, { signal });
+            if (signal.aborted) return;
+            const fid = data.result || data;
+            state.activeFid = fid;
+            state.fidProvenance = { simulated: true, preset };
+            updateFidSourceBadge();
+            drawFidTimeSvg(fid);
+            await runProcessFid();
+          } catch (e) {
+            if (isAbortError(e)) return;
+            showBanner(e.message, 'error');
+          }
+        }
+
+        async function runProcessFid() {
+          if (!state.activeFid) {
+            await runSynthesizeFid();
+            return;
+          }
+          const params = {
+            apodization: $('fid-apod').value,
+            apod: $('fid-apod').value,
+            lbHz: Number($('fid-lb').value),
+            zeroFill: Number($('fid-zf').value),
+            zf: Number($('fid-zf').value),
+            ph0Deg: Number($('fid-ph0').value),
+            ph1Deg: Number($('fid-ph1').value),
+            autoPhase: $('fid-acme').checked,
+            baseline: $('fid-als').checked,
+            alsBaseline: $('fid-als').checked,
+            removeGroupDelay: $('fid-grpdly').checked,
+          };
+          const signal = nextSignal('dsp-fid');
+          try {
+            const { data } = await api(
+              '/api/dsp',
+              {
+                action: 'process_fid',
+                payload: { fid: state.activeFid, params },
+              },
+              { signal }
+            );
+            if (signal.aborted) return;
+            const proc = data.result || data;
+            state.lastProcFid = proc;
+            state.lastLttbTrace = data.lttbTrace || proc.lttbTrace || null;
+            drawFidFreqSvg(proc);
+            $('btn-fid-attach').disabled = false;
+            if (proc.paramsApplied) {
+              if (Number.isFinite(proc.paramsApplied.ph0Deg)) {
+                $('fid-ph0').value = Math.round(proc.paramsApplied.ph0Deg);
+                $('fid-ph0-val').textContent = $('fid-ph0').value;
+              }
+              if (Number.isFinite(proc.paramsApplied.ph1Deg)) {
+                $('fid-ph1').value = Math.round(proc.paramsApplied.ph1Deg);
+                $('fid-ph1-val').textContent = $('fid-ph1').value;
+              }
+            }
+          } catch (e) {
+            if (isAbortError(e)) return;
+            showBanner(e.message, 'error');
+          }
+        }
+
+        function clientDownsampleTrace(ppm, ys, target = 600) {
+          const n = Math.min(ppm.length, ys.length);
+          const step = Math.max(1, Math.floor(n / target));
+          const xs = [], outY = [];
+          for (let i = 0; i < n; i += step) {
+            xs.push(Number(ppm[i].toFixed(4)));
+            outY.push(Number(ys[i].toFixed(4)));
+          }
+          return { xs, ys: outY };
+        }
+
+        $('btn-fid-synth').onclick = runSynthesizeFid;
+        $('btn-fid-proc').onclick = runProcessFid;
+        $('btn-fid-attach').onclick = () => {
+          const spec = parseEditorSpec();
+          const sp = getSelected1DSpec();
+          if (!spec || !sp || !state.lastProcFid) return;
+          const targetSp = spec.spectra.find(s => s.id === sp.id);
+          if (!targetSp) return;
+          const isSim = Boolean(state.fidProvenance?.simulated || state.activeFid?.simulated || state.lastProcFid?.provenance?.simulated);
+          const traceObj = state.lastLttbTrace
+            ? JSON.parse(JSON.stringify(state.lastLttbTrace))
+            : clientDownsampleTrace(toNumArray(state.lastProcFid.ppm), toNumArray(state.lastProcFid.real || state.lastProcFid.re), 600);
+          traceObj.provenance = {
+            simulated: isSim,
+            derived: true,
+            method: isSim ? 'Studio-FID-Simulated' : 'Studio-FID-FFT',
+            params: state.lastProcFid.paramsApplied || {},
+          };
+          targetSp.trace = traceObj;
+          setSpecAndRefresh(spec);
+          showBanner(
+            state.lang === 'zh'
+              ? `已将 LTTB Trace（${isSim ? 'SIMULATED' : 'DERIVED'} 溯源）写入谱图 ${targetSp.id}`
+              : `Attached LTTB Trace (${isSim ? 'SIMULATED' : 'DERIVED'} provenance) to ${targetSp.id}`,
+            'ok',
+            3500
+          );
+        };
+
+        /* --- GSD Deconvolution --- */
+        function synthesizeEnvelopeFromPeaks(sp, n = 512) {
+          const hi = Math.max(sp.range[0], sp.range[1]);
+          const lo = Math.min(sp.range[0], sp.range[1]);
+          const ppm = new Array(n), y = new Array(n).fill(0);
+          const lwPpm = (sp.nucleus === '13C' ? 0.12 : 0.015);
+          for (let i = 0; i < n; i++) ppm[i] = hi - ((hi - lo) * i) / (n - 1);
+          for (const p of sp.peaks || []) {
+            const c = Array.isArray(p.span) ? (p.span[0] + p.span[1]) / 2 : p.ppm;
+            if (!Number.isFinite(c)) continue;
+            const h = (p.nH || p.intensity || 1) * (p.phase === -1 ? -1 : 1);
+            const g = (p.lw ? p.lw / (sp.mhz || 400) : lwPpm) / 2 || 0.01;
+            for (let i = 0; i < n; i++) {
+              const d = (ppm[i] - c) / g;
+              y[i] += h / (1 + d * d);
+            }
+          }
+          return { ppm, intensity: y };
+        }
+
+        function drawGsdSvgs(ppm, input, gsd) {
+          const fitSvg = $('svg-gsd-fit');
+          const resSvg = $('svg-gsd-resid');
+          const comp = toNumArray(gsd.composite);
+          const resid = toNumArray(gsd.residual);
+          if (!ppm.length) return;
+          const { min: lo, max: hi } = arrayMinMax(ppm);
+          const span = hi - lo || 1;
+          let yMin = 0, yMax = 1e-9;
+          for (const v of input) { if (v < yMin) yMin = v; if (v > yMax) yMax = v; }
+          for (const v of comp) { if (v < yMin) yMin = v; if (v > yMax) yMax = v; }
+          const ySpan = (yMax - yMin) || 1;
+          const xMap = x => 14 + ((hi - x) / span) * 412;
+          const yMap = y => 116 - ((y - yMin) / ySpan) * 100;
+          const palette = ['#60a5fa', '#34d399', '#fbbf24', '#f472b6', '#a78bfa', '#38bdf8', '#fb923c'];
+
+          let compPaths = '';
+          (gsd.components || []).forEach((c, idx) => {
+            const curve = toNumArray(c.curve);
+            if (!curve.length) return;
+            const col = palette[idx % palette.length];
+            const d = polylinePath(ppm, curve, xMap, yMap, 450);
+            compPaths += `<path d="${d}" fill="none" stroke="${col}" stroke-width="1" opacity="0.72"/>`;
+          });
+          const dIn = polylinePath(ppm, input, xMap, yMap, 550);
+          const dFit = comp.length ? polylinePath(ppm, comp, xMap, yMap, 550) : '';
+          fitSvg.innerHTML = `
+            <line x1="14" y1="118" x2="426" y2="118" stroke="var(--line)"/>
+            <path d="${dIn}" fill="none" stroke="var(--muted)" stroke-width="1.1" stroke-dasharray="3 2"/>
+            ${compPaths}
+            ${dFit ? `<path d="${dFit}" fill="none" stroke="var(--accent)" stroke-width="1.35"/>` : ''}
+          `;
+
+          // Residual SVG
+          let rMax = 1e-9;
+          for (const v of resid) rMax = Math.max(rMax, Math.abs(v));
+          const ryMap = y => 33 - (y / rMax) * 26;
+          const dRes = resid.length ? polylinePath(ppm, resid, xMap, ryMap, 550) : '';
+          resSvg.innerHTML = `
+            <line x1="14" y1="33" x2="426" y2="33" stroke="var(--line)" stroke-dasharray="2 3"/>
+            ${dRes ? `<path d="${dRes}" fill="none" stroke="var(--warn)" stroke-width="1.15"/>` : ''}
+          `;
+          $('gsd-metrics').textContent = `R²=${fmtStat(gsd.r2, 4)} · RMSD=${fmtStat(gsd.rmsd, 3)} · ${(gsd.components || []).length} peaks`;
+          $('gsd-resid-meta').textContent = `max |res|=${fmtStat(rMax, 3)}`;
+
+          $('gsd-comp-list').innerHTML = (gsd.components || [])
+            .slice(0, 24)
+            .map((c, idx) => `<div class="comp-card" style="border-left:3px solid ${palette[idx % palette.length]}">
+              <div><b>#${idx + 1} δ ${fmtStat(c.ppm, 3)}</b></div>
+              <div>FWHM: ${fmtStat(c.fwhmHz ?? (c.fwhmPpm * 400), 2)} Hz</div>
+              <div>Area: ${fmtStat(c.area, 2)} · η=${fmtStat(c.eta, 2)}</div>
+            </div>`)
+            .join('');
+        }
+
+        $('btn-gsd-run').onclick = async () => {
+          const sp = getSelected1DSpec();
+          const mode = $('gsd-src').value;
+          let ppm = [], intensity = [], rawTracePayload = null;
+          if ((mode === 'fid' || mode === 'auto') && state.lastProcFid?.ppm) {
+            ppm = toNumArray(state.lastProcFid.ppm);
+            intensity = toNumArray(state.lastProcFid.real || state.lastProcFid.re);
+          } else if (sp?.trace?.xs && sp?.trace?.ys) {
+            ppm = toNumArray(sp.trace.xs);
+            intensity = toNumArray(sp.trace.ys);
+          } else if (sp?.trace?.q16) {
+            rawTracePayload = sp.trace;
+          } else if (sp) {
+            const env = synthesizeEnvelopeFromPeaks(sp, 512);
+            ppm = env.ppm;
+            intensity = env.intensity;
+          }
+          if (!ppm.length && !rawTracePayload) {
+            showBanner(state.lang === 'zh' ? '无可用 1D 谱图曲线供 GSD 反卷积' : 'No 1D spectrum data available for GSD', 'warn', 3000);
+            return;
+          }
+          const signal = nextSignal('dsp-gsd');
+          try {
+            const maxP = Number($('gsd-max').value);
+            const gsdPayload = rawTracePayload
+              ? { trace: rawTracePayload, maxPeaks: maxP, maxComponents: maxP, bfMHz: sp?.mhz || 400 }
+              : { ppm, intensity, maxPeaks: maxP, maxComponents: maxP, bfMHz: sp?.mhz || 400 };
+            const { data } = await api(
+              '/api/dsp',
+              {
+                action: 'gsd',
+                payload: gsdPayload,
+              },
+              { signal }
+            );
+            if (signal.aborted) return;
+            const gsd = data.result || data;
+            if (!ppm.length && gsd.ppm) {
+              ppm = toNumArray(gsd.ppm);
+              intensity = toNumArray(gsd.input || gsd.composite);
+            }
+            state.lastGsd = gsd;
+            state.lastGsdInput = { ppm, intensity };
+            drawGsdSvgs(ppm, intensity, gsd);
+            $('btn-gsd-attach').disabled = false;
+          } catch (e) {
+            if (isAbortError(e)) return;
+            showBanner(e.message, 'error');
+          }
+        };
+
+        $('btn-gsd-attach').onclick = () => {
+          const spec = parseEditorSpec();
+          const sp = getSelected1DSpec();
+          if (!spec || !sp || !state.lastGsd) return;
+          const targetSp = spec.spectra.find(s => s.id === sp.id);
+          if (!targetSp) return;
+          targetSp.deconvolution = {
+            method: state.lastGsd.provenance?.method || 'GSD-pseudo-Voigt',
+            derived: true,
+            r2: state.lastGsd.r2,
+            rmsd: state.lastGsd.rmsd,
+            components: (state.lastGsd.components || []).map(c => ({
+              ppm: Number(Number(c.ppm).toFixed(4)),
+              height: Number(Number(c.height).toFixed(4)),
+              fwhmPpm: Number(Number(c.fwhmPpm).toFixed(5)),
+              fwhmHz: c.fwhmHz != null ? Number(Number(c.fwhmHz).toFixed(2)) : undefined,
+              area: c.area != null ? Number(Number(c.area).toFixed(4)) : undefined,
+              eta: c.eta != null ? Number(Number(c.eta).toFixed(3)) : undefined,
+            })),
+          };
+          setSpecAndRefresh(spec);
+          showBanner(
+            state.lang === 'zh'
+              ? `已将 GSD 反卷积结果（DERIVED 溯源，${targetSp.deconvolution.components.length} 个组分）写入 ${targetSp.id}`
+              : `Attached GSD deconvolution (${targetSp.deconvolution.components.length} components, DERIVED provenance) to ${targetSp.id}`,
+            'ok',
+            3500
+          );
+        };
+
+        /* --- DNMR Exchange --- */
+        function getDnmrSites() {
+          const preset = $('dnmr-preset').value;
+          const pA = Number($('dnmr-pa').value);
+          const pB = Number((1 - pA).toFixed(3));
+          if (preset === 'cyclohexane') return [{ ppm: 1.65, pop: pA, label: 'eq' }, { ppm: 1.17, pop: pB, label: 'ax' }];
+          if (preset === 'spec') {
+            const sp = getSelected1DSpec();
+            const ppms = (sp?.peaks || []).map(p => (Array.isArray(p.span) ? (p.span[0] + p.span[1]) / 2 : p.ppm)).filter(Number.isFinite);
+            if (ppms.length >= 2) {
+              return [{ ppm: ppms[0], pop: pA, label: 'Site A' }, { ppm: ppms[1], pop: pB, label: 'Site B' }];
+            }
+          }
+          return [{ ppm: 2.96, pop: pA, label: 'Me-cis' }, { ppm: 2.80, pop: pB, label: 'Me-trans' }];
+        }
+
+        function syncDnmrLabels() {
+          const tK = Number($('dnmr-t').value);
+          $('dnmr-t-val').textContent = `${tK} K (${(tK - 273.15).toFixed(1)} °C)`;
+          $('dnmr-dg-val').textContent = Number($('dnmr-dg').value).toFixed(1);
+          $('dnmr-pa-val').textContent = Number($('dnmr-pa').value).toFixed(2);
+          $('dnmr-bf-val').textContent = $('dnmr-bf').value;
+        }
+        ['dnmr-t', 'dnmr-dg', 'dnmr-pa', 'dnmr-bf'].forEach(id => {
+          $(id).oninput = () => { syncDnmrLabels(); };
+          $(id).onchange = () => runDnmr();
+        });
+        $('dnmr-preset').onchange = () => {
+          const p = $('dnmr-preset').value;
+          if (p === 'dmf') { $('dnmr-dg').value = '87.5'; $('dnmr-t').value = '395'; }
+          else if (p === 'cyclohexane') { $('dnmr-dg').value = '43.0'; $('dnmr-t').value = '210'; }
+          syncDnmrLabels();
+          runDnmr();
+        };
+
+        async function runDnmr() {
+          syncDnmrLabels();
+          const payload = {
+            sites: getDnmrSites(),
+            tempK: Number($('dnmr-t').value),
+            deltaG_kJmol: Number($('dnmr-dg').value),
+            bfMHz: Number($('dnmr-bf').value),
+            lwHz: 1.5,
+          };
+          const signal = nextSignal('dsp-dnmr');
+          try {
+            const { data } = await api('/api/dsp', { action: 'dnmr', payload }, { signal });
+            if (signal.aborted) return;
+            const res = data.result || data;
+            state.lastDnmr = { payload, res };
+            drawDnmrSvg(res);
+            $('btn-dnmr-attach').disabled = false;
+          } catch (e) {
+            if (isAbortError(e)) return;
+            showBanner(e.message, 'error');
+          }
+        }
+
+        function drawDnmrSvg(res) {
+          const svg = $('svg-dnmr');
+          const ppm = toNumArray(res.ppm);
+          const ys = toNumArray(res.intensity || res.y);
+          const coal = res.coalescence || {};
+          const kEx = res.kEx ?? res.rate;
+          const regime = String(coal.regime || res.regime || '—').toUpperCase();
+          $('dnmr-regime').innerHTML = `<span class="pill ${regime === 'COALESCENCE' ? 'warn' : 'info'}">${esc(regime)}</span>`;
+          $('dnmr-kpis').innerHTML = [
+            `k_ex = ${Number.isFinite(kEx) ? (kEx >= 1000 || kEx < 0.1 ? kEx.toExponential(2) : kEx.toFixed(1)) : '—'} s⁻¹`,
+            `k_c = ${fmtStat(coal.k_c ?? coal.kc, 1)} s⁻¹`,
+            `T_c = ${fmtStat(coal.T_c_K ?? coal.tcK, 1)} K (${fmtStat(coal.T_c_C ?? ((coal.T_c_K ?? 0) - 273.15), 1)} °C)`,
+            `Δν = ${fmtStat(coal.deltaNuHz, 1)} Hz`,
+          ].map(s => `<span class="chip info">${esc(s)}</span>`).join('');
+
+          if (!ppm.length || !ys.length) return;
+          const { min: lo, max: hi } = arrayMinMax(ppm);
+          const span = hi - lo || 1;
+          const { max: rawYMax } = arrayMinMax(ys);
+          const yMax = Math.max(rawYMax, 1e-9);
+          const xMap = x => 14 + ((hi - x) / span) * 412;
+          const yMap = y => 132 - (y / yMax) * 114;
+          const d = polylinePath(ppm, ys, xMap, yMap, 600);
+          let ticks = '';
+          for (let k = 0; k <= 4; k++) {
+            const v = hi - (span * k) / 4;
+            const x = xMap(v).toFixed(1);
+            ticks += `<line x1="${x}" y1="134" x2="${x}" y2="138" stroke="var(--line)"/><text x="${x}" y="149" text-anchor="middle" font-size="9.5" fill="var(--muted)">${v.toFixed(2)}</text>`;
+          }
+          svg.innerHTML = `
+            <line x1="14" y1="134" x2="426" y2="134" stroke="var(--line)"/>
+            <path d="${d}" fill="none" stroke="var(--violet)" stroke-width="1.5"/>
+            ${ticks}
+          `;
+        }
+
+        $('btn-dnmr-run').onclick = runDnmr;
+        $('btn-dnmr-tc').onclick = () => {
+          const tc = state.lastDnmr?.res?.coalescence?.T_c_K;
+          if (Number.isFinite(tc)) {
+            $('dnmr-t').value = Math.max(170, Math.min(460, Math.round(tc)));
+            runDnmr();
+          } else {
+            runDnmr();
+          }
+        };
+        $('btn-dnmr-attach').onclick = () => {
+          const spec = parseEditorSpec();
+          if (!spec || !state.lastDnmr) return;
+          const { payload } = state.lastDnmr;
+          spec.exchange = {
+            sites: payload.sites,
+            tempK: payload.tempK,
+            deltaG_kJmol: payload.deltaG_kJmol,
+            bfMHz: payload.bfMHz,
+            lwHz: payload.lwHz,
+            simulated: true,
+            method: 'McConnell-Bloch',
+          };
+          setSpecAndRefresh(spec);
+          showBanner(
+            state.lang === 'zh' ? '已将 DNMR exchange 配置（SIMULATED 溯源）写入 Spec' : 'Attached DNMR exchange config (SIMULATED provenance) to spec',
+            'ok',
+            3000
+          );
+        };
+
+        /* ---------- Boot Sequence ---------- */
+        (async () => {
+          let savedTheme = null, savedLang = null;
+          try {
+            savedTheme = localStorage.getItem('nmr-studio-theme');
+            savedLang = localStorage.getItem('nmr-studio-lang');
+          } catch {}
+          const prefersLight = window.matchMedia?.('(prefers-color-scheme: light)').matches;
+          applyTheme(savedTheme || (prefersLight ? 'light' : 'dark'));
+          applyLang(savedLang || 'zh');
+          syncDnmrLabels();
+
+          await loadExamplesList();
+          try {
+            const { data } = await api('/api/spec');
+            if (data.spec) {
+              setSpecAndRefresh(data.spec, data.file || 'spec.json');
+              return;
+            }
+          } catch (e) {
+            showBanner(e.message, 'warn');
+          }
+          // Fallback: if /api/spec failed, load first available example
+          const sel = $('ex-select');
+          if (sel.options.length > 1) {
+            sel.selectedIndex = 1;
+            sel.onchange();
+          }
+        })();
       })();
     </script>
   </body>

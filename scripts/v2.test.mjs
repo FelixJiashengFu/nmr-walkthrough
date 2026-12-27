@@ -316,7 +316,7 @@ test('v2 player builds cleanly with stereobonds, DEPT phase, QM B0 slider, IR/HR
   assert.match(html, /karplusWidget/);
 });
 
-test('MCP stdio serves all 8 tools + MCP App resources, and new CLI flags run cleanly', t => {
+test('MCP stdio serves all 10 tools + MCP App resources, and new CLI flags run cleanly', t => {
   const dir = mkdtempSync(join(tmpdir(), 'nmr-v2-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -337,7 +337,7 @@ test('MCP stdio serves all 8 tools + MCP App resources, and new CLI flags run cl
   const r = spawnSync(process.execPath, [server], { input: msgs, encoding: 'utf8' });
   assert.equal(r.status, 0);
   const res = r.stdout.trim().split('\n').map(l => JSON.parse(l));
-  assert.equal(res[0].result.serverInfo.version, '2.0.0');
+  assert.equal(res[0].result.serverInfo.version, '3.0.0');
   assert.equal(res[1].result.resources[0].uri, 'ui://nmr-walkthrough/player');
   assert.match(res[2].result.contents[0].text, /<!doctype html>/);
   assert.equal(JSON.parse(res[3].result.content[0].text).molecule.atoms.length, 3);
@@ -389,7 +389,7 @@ test('Local --studio HTTP server serves UI, preview and layout API on 127.0.0.1'
     });
   const [stHtml, html] = await get('/');
   assert.equal(stHtml, 200);
-  assert.match(html, /NMR Walkthrough Studio/);
+  assert.match(html, /NMR (?:Walkthrough Studio|Studio Pro)/);
   const [stSpec, specJson] = await get('/api/spec');
   assert.equal(stSpec, 200);
   assert.equal(JSON.parse(specJson).spec.formula, 'C8H8O3');

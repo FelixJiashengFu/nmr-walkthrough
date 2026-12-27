@@ -1,12 +1,42 @@
 // Zero-dependency importers for standard NMR formats (NMR-STAR, NMReDATA, JCAMP-DX,
-// Bruker peaklist.xml, MestReNova CSV/TSV) + open public NMR database connectors
-// (BMRB API v2, nmrXiv REST API, NMRShiftDB2 REST API). All MIT, zero runtime deps.
+// Bruker TopSpin 1r/fid/acqus/procs/peaklist.xml, Varian/Agilent fid/procpar, JEOL .jdf,
+// NMRium .nmrium, MestReNova CSV/TSV) + open public NMR database connectors
+// (BMRB API v2, nmrXiv REST API, NMRShiftDB2 REST API, NP-MRD, PubChem). All MIT, zero runtime deps.
 // Every imported record preserves verbatim provenance in `covers` + SHA-256 `digest`.
-import { readFileSync } from 'node:fs';
-import { basename, extname } from 'node:path';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { basename, dirname, extname, join } from 'node:path';
 import { sha256Digest, parsePeakList } from './peaks.mjs';
 import { compressTraceLTTB, deconvolveMultipletHoye, detectSolventImpurities } from './algorithms.mjs';
 import { parseMolfileV2000 } from './layout.mjs';
+import {
+  VARIAN_STATUS,
+  fetchNPMRD,
+  fetchPubChemCompound,
+  importBrukerDataset,
+  parseBruker1r,
+  parseBrukerFID,
+  parseBrukerParams,
+  parseJeolJDF,
+  parseNMRiumJSON,
+  parseVarianFID,
+  parseVarianProcpar,
+  readBrukerDirectory,
+} from './binary-importers.mjs';
+
+export {
+  VARIAN_STATUS,
+  fetchNPMRD,
+  fetchPubChemCompound,
+  importBrukerDataset,
+  parseBruker1r,
+  parseBrukerFID,
+  parseBrukerParams,
+  parseJeolJDF,
+  parseNMRiumJSON,
+  parseVarianFID,
+  parseVarianProcpar,
+  readBrukerDirectory,
+};
 
 // ---------- 1. NMR-STAR (.str, BMRB) zero-dep parser ----------
 function tokenizeStar(text) {
@@ -759,25 +789,43 @@ export function parseMnovaCSV(text, { label, nucleus = '1H', mhz = null, solvent
   };
 }
 
-// ---------- 5. Unified Auto-Detecting File Importer ----------
+// ---------- 5. Unified Auto-Detecting File Importer (Text & Vendor Binary) ----------
 export function importNMRText(text, { filename = '', format = 'auto', label, url, nucleus, mhz, solvent } = {}) {
   const raw = String(text ?? '');
   const ext = extname(filename).toLowerCase();
+  const base = basename(filename).toLowerCase();
+  const trimmed = raw.trimStart();
+  const looksLikeNMRium =
+    ext === '.nmrium' ||
+    (trimmed.startsWith('{') && /"(?:spectra|version|molecules)"\s*:/.test(raw) && /"spectra"\s*:/.test(raw));
+  const looksLikeBrukerParams =
+    base === 'acqus' || base === 'acqu' || base === 'procs' || base === 'proc' || /^##\$[A-Za-z0-9_]+=/m.test(raw);
+  const looksLikeVarianProcpar =
+    base === 'procpar' || /^[A-Za-z_][\w$]*\s+\d+\s+[12]\s+[-+0-9.eE]+\s+[-+0-9.eE]+/m.test(raw);
   const fmt =
     format !== 'auto'
       ? format
-      : ext === '.str' || /^\s*data_[\w-]+/m.test(raw) || /_Atom_chem_shift\./.test(raw)
-        ? 'nmr-star'
-        : ext === '.sdf' || ext === '.nmredata' || /NMREDATA_/i.test(raw)
-          ? 'nmredata'
-          : ext === '.jdx' || ext === '.dx' || /^##TITLE=/m.test(raw)
-            ? 'jcamp-dx'
-            : ext === '.xml' || /<Peak1D\b/i.test(raw)
-              ? 'bruker-xml'
-              : ext === '.csv' || ext === '.tsv'
-                ? 'mnova-csv'
-                : 'text';
+      : looksLikeNMRium
+        ? 'nmrium'
+        : ext === '.str' || /^\s*data_[\w-]+/m.test(raw) || /_Atom_chem_shift\./.test(raw)
+          ? 'nmr-star'
+          : ext === '.sdf' || ext === '.nmredata' || /NMREDATA_/i.test(raw)
+            ? 'nmredata'
+            : ext === '.jdx' || ext === '.dx' || ( /^##TITLE=/m.test(raw) && !looksLikeBrukerParams )
+              ? 'jcamp-dx'
+              : looksLikeBrukerParams
+                ? 'bruker-params'
+                : looksLikeVarianProcpar
+                  ? 'varian-procpar'
+                  : ext === '.xml' || /<Peak1D\b/i.test(raw)
+                    ? 'bruker-xml'
+                    : ext === '.csv' || ext === '.tsv'
+                      ? 'mnova-csv'
+                      : 'text';
   const lbl = label || (filename ? basename(filename) : undefined);
+  if (fmt === 'nmrium') return parseNMRiumJSON(raw, { label: lbl });
+  if (fmt === 'bruker-params') return { format: 'bruker-params', params: parseBrukerParams(raw), spectra: [], sources: [] };
+  if (fmt === 'varian-procpar') return { format: 'varian-procpar', procpar: parseVarianProcpar(raw), spectra: [], sources: [] };
   if (fmt === 'nmr-star') return parseNMRStar(raw, { label: lbl, url });
   if (fmt === 'nmredata') return parseNMReDATA(raw, { label: lbl, url });
   if (fmt === 'jcamp-dx') return parseJCAMP(raw, { label: lbl, url });
@@ -787,18 +835,74 @@ export function importNMRText(text, { filename = '', format = 'auto', label, url
   return { format: 'text', sources: r.source ? [r.source] : [], spectra: r.spectra, notes: r.notes, unparsed: r.unparsed, solventHints: r.solventHints };
 }
 
+function readOptionalFile(p, encoding = null) {
+  if (!existsSync(p)) return null;
+  try {
+    return encoding ? readFileSync(p, encoding) : readFileSync(p);
+  } catch {
+    return null;
+  }
+}
+
 export function importNMRFile(filePath, opts = {}) {
+  const fmt = String(opts.format || 'auto').toLowerCase();
+  const stat = statSync(filePath);
+  if (stat.isDirectory()) {
+    const procno = String(opts.procno || 1);
+    const pdataDir = join(filePath, 'pdata', procno);
+    const fileMap = {};
+    const candidates = [
+      ['acqus', readOptionalFile(join(filePath, 'acqus'), 'utf8')],
+      ['fid', readOptionalFile(join(filePath, 'fid'))],
+      ['procs', readOptionalFile(join(pdataDir, 'procs'), 'utf8')],
+      ['1r', readOptionalFile(join(pdataDir, '1r'))],
+      ['title', readOptionalFile(join(pdataDir, 'title'), 'utf8')],
+    ];
+    for (const [k, v] of candidates) if (v != null) fileMap[k] = v;
+    if (fileMap['1r'] || fileMap.fid) return importBrukerDataset(fileMap, opts);
+    const varianFid = readOptionalFile(join(filePath, 'fid'));
+    const procpar = readOptionalFile(join(filePath, 'procpar'), 'utf8');
+    if (varianFid && procpar) return parseVarianFID(varianFid, procpar);
+    throw new Error(`Directory "${filePath}" does not contain a recognizable Bruker or Varian dataset`);
+  }
+
+  const ext = extname(filePath).toLowerCase();
+  const base = basename(filePath).toLowerCase();
+  const dir = dirname(filePath);
+
+  if (fmt === 'jeol-jdf' || (fmt === 'auto' && ext === '.jdf')) {
+    return parseJeolJDF(readFileSync(filePath), opts);
+  }
+  if (fmt === 'bruker-1r' || (fmt === 'auto' && base === '1r')) {
+    const procs = opts.procs ?? readOptionalFile(join(dir, 'procs'), 'utf8') ?? {};
+    const acqus = opts.acqus ?? readOptionalFile(join(dir, '..', '..', 'acqus'), 'utf8');
+    return parseBruker1r(readFileSync(filePath), procs, acqus);
+  }
+  if (fmt === 'bruker-fid' || (fmt === 'auto' && base === 'fid' && existsSync(join(dir, 'acqus')))) {
+    const acqus = opts.acqus ?? readOptionalFile(join(dir, 'acqus'), 'utf8') ?? {};
+    return parseBrukerFID(readFileSync(filePath), acqus);
+  }
+  if (fmt === 'varian-fid' || (fmt === 'auto' && base === 'fid' && existsSync(join(dir, 'procpar')))) {
+    const procpar = opts.procpar ?? readOptionalFile(join(dir, 'procpar'), 'utf8');
+    return parseVarianFID(readFileSync(filePath), procpar);
+  }
   const content = readFileSync(filePath, 'utf8');
   return importNMRText(content, { filename: filePath, ...opts });
 }
 
 // ---------- 6. Live Open Public NMR Database Connectors (Node 18+ built-in fetch, 0 deps) ----------
-export async function fetchNMRReference({ database = 'bmrb', id = null, query = null, timeoutMs = 15000 } = {}) {
+export async function fetchNMRReference({ database = 'bmrb', id = null, query = null, timeoutMs = 15000, fetchImpl = globalThis.fetch } = {}) {
   const db = String(database).toLowerCase();
+  if (db === 'np-mrd' || db === 'npmrd') {
+    return fetchNPMRD(id || query, { fetchImpl, timeoutMs });
+  }
+  if (db === 'pubchem') {
+    return fetchPubChemCompound(id || query, { fetchImpl, timeoutMs });
+  }
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   const get = async (u, accept = 'application/json') => {
-    const res = await fetch(u, { signal: ctrl.signal, headers: { Accept: accept, 'User-Agent': 'nmr-walkthrough/2.0' } });
+    const res = await fetchImpl(u, { signal: ctrl.signal, headers: { Accept: accept, 'User-Agent': 'nmr-walkthrough/3.0' } });
     if (!res.ok) throw new Error(`HTTP ${res.status} from ${u}`);
     return res;
   };
@@ -855,7 +959,7 @@ export async function fetchNMRReference({ database = 'bmrb', id = null, query = 
         digest: sha256Digest(body),
       };
     }
-    throw new Error(`Unsupported database "${database}". Choose bmrb, nmrxiv or nmrshiftdb2`);
+    throw new Error(`Unsupported database "${database}". Choose bmrb, nmrxiv, nmrshiftdb2, np-mrd or pubchem`);
   } finally {
     clearTimeout(timer);
   }

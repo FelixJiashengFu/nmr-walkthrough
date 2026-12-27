@@ -1062,6 +1062,9 @@
     "h5b": "H-5",
     "h10": "H-9/H-10",
     "h9": "H-9/H-10"
+   },
+   "karplus": {
+    "jHz": 12.8
    }
   },
   {
@@ -1208,6 +1211,88 @@
     "c9": "C-9/C-10",
     "c10": "C-9/C-10",
     "c7": "C-7"
+   }
+  }
+ ],
+ "candidates": [
+  {
+   "id": "pulegone",
+   "name": {
+    "zh": "胡薄荷酮（共轭四取代烯酮）",
+    "en": "Pulegone (conjugated tetrasubstituted enone)"
+   },
+   "smiles": "CC1CCC(=C(C)C)C(=O)C1",
+   "provenance": {
+    "predicted": true,
+    "method": "empirical-HOSE-additivity"
+   },
+   "molecule": {
+    "atoms": [
+     { "id": "C4", "x": -1.0, "y": 0.0, "label": "" },
+     { "id": "C3", "x": -0.5, "y": -0.866, "label": "" },
+     { "id": "C2", "x": 0.5, "y": -0.866, "label": "" },
+     { "id": "C1", "x": 1.0, "y": 0.0, "label": "" },
+     { "id": "C6", "x": 0.5, "y": 0.866, "label": "" },
+     { "id": "C5", "x": -0.5, "y": 0.866, "label": "" },
+     { "id": "O", "x": -1.0, "y": -1.732, "label": "O" },
+     { "id": "C7", "x": 2.0, "y": 0.0, "label": "CH3" },
+     { "id": "C8", "x": -2.0, "y": 0.0, "label": "" },
+     { "id": "C9", "x": -2.5, "y": -0.866, "label": "CH3" },
+     { "id": "C10", "x": -2.5, "y": 0.866, "label": "CH3" }
+    ],
+    "bonds": [
+     { "a": "C4", "b": "C3" },
+     { "a": "C3", "b": "C2" },
+     { "a": "C2", "b": "C1" },
+     { "a": "C1", "b": "C6" },
+     { "a": "C6", "b": "C5" },
+     { "a": "C5", "b": "C4" },
+     { "a": "C3", "b": "O", "order": 2 },
+     { "a": "C1", "b": "C7" },
+     { "a": "C4", "b": "C8", "order": 2 },
+     { "a": "C8", "b": "C9" },
+     { "a": "C8", "b": "C10" }
+    ]
+   }
+  },
+  {
+   "id": "isopulegone",
+   "name": {
+    "zh": "异胡薄荷酮（非共轭末端烯酮）",
+    "en": "Isopulegone (unconjugated isopropenyl ketone)"
+   },
+   "smiles": "CC1CCC(C(=C)C)C(=O)C1",
+   "provenance": {
+    "predicted": true,
+    "method": "empirical-HOSE-additivity"
+   },
+   "molecule": {
+    "atoms": [
+     { "id": "C4", "x": -1.0, "y": 0.0, "label": "" },
+     { "id": "C3", "x": -0.5, "y": -0.866, "label": "" },
+     { "id": "C2", "x": 0.5, "y": -0.866, "label": "" },
+     { "id": "C1", "x": 1.0, "y": 0.0, "label": "" },
+     { "id": "C6", "x": 0.5, "y": 0.866, "label": "" },
+     { "id": "C5", "x": -0.5, "y": 0.866, "label": "" },
+     { "id": "O", "x": -1.0, "y": -1.732, "label": "O" },
+     { "id": "C7", "x": 2.0, "y": 0.0, "label": "CH3" },
+     { "id": "C8", "x": -2.0, "y": 0.0, "label": "" },
+     { "id": "C9", "x": -2.5, "y": -0.866, "label": "CH2" },
+     { "id": "C10", "x": -2.5, "y": 0.866, "label": "CH3" }
+    ],
+    "bonds": [
+     { "a": "C4", "b": "C3" },
+     { "a": "C3", "b": "C2" },
+     { "a": "C2", "b": "C1" },
+     { "a": "C1", "b": "C6" },
+     { "a": "C6", "b": "C5" },
+     { "a": "C5", "b": "C4" },
+     { "a": "C3", "b": "O", "order": 2 },
+     { "a": "C1", "b": "C7" },
+     { "a": "C4", "b": "C8" },
+     { "a": "C8", "b": "C9", "order": 2 },
+     { "a": "C8", "b": "C10" }
+    ]
    }
   }
  ]

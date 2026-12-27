@@ -13,6 +13,12 @@
     <h1 id="title"></h1>
     <div class="tools">
       <button type="button" id="prov" class="prov short inl" aria-controls="stage"></button>
+      <button type="button" id="quiz-btn" class="tool-pill short inl" aria-pressed="false">
+        <span class="zh">侦探</span><span class="en">Quiz</span>
+      </button>
+      <button type="button" id="lab-btn" class="tool-pill short inl" aria-pressed="false" aria-controls="stage">
+        <span class="zh">实验台</span><span class="en">Lab</span>
+      </button>
       <div class="seg say" id="saybox" role="group" aria-label="Read aloud">
         <span class="inl short"><span class="zh">朗读</span><span class="en">Read</span></span>
         <button type="button" aria-label="中文朗读" id="say-zh" data-say="zh" aria-pressed="false">中文</button>
@@ -36,6 +42,7 @@
     </section>
     <aside class="side">
       <div class="card molcard">
+        <div class="mol-bar" id="mol-bar"></div>
         <div class="mol" id="mol"></div>
         <div class="legend" id="legend"></div>
       </div>
@@ -77,6 +84,8 @@
     const nuc = n => String(n || '').replace(/^\d+/, d => [...d].map(c => SUP[c]).join(''));
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const spById = new Map(SPEC.spectra.map(s => [s.id, s]));
+    const peakById = new Map();
+    for (const sp of SPEC.spectra) for (const p of sp.peaks || []) peakById.set(p.id, { sp, peak: p });
     const PV = SPEC._prov;
     const stage = $('#stage');
     let cur = null,
@@ -85,8 +94,47 @@
       peek = null,
       hidden = false,
       challengeMsg = '';
+    let showRawTrace = true,
+      showOverlayImg = false,
+      showJTree = true,
+      showJArcs = false,
+      showIntegrals = false,
+      calPeakId = null,
+      rulerDrag = null,
+      hoverAtom = null,
+      hoverPeak = null,
+      focusedPeak = null,
+      heatmapOn = false,
+      heatmapCmp = null,
+      noeOverlayOn = !!(SPEC.noe_restraints?.length),
+      expStyle = 'acs',
+      expCopyMsg = '',
+      lastLabActive = false;
+    const liveMhzBySpec = Object.create(null);
+    const integralScaleBySpec = Object.create(null);
+    const contourFloorBySpec = Object.create(null);
+
+    /* ---------- Detective / Exam Mode state ---------- */
+    let quizMode = false,
+      quizSolved = Object.create(null),
+      quizAttempts = 0,
+      quizHits = 0,
+      quizSelPeak = null,
+      quizSelAtom = null,
+      quizFeedback = '',
+      quizFeedbackOk = false,
+      preQuiz = null;
+
     const steps = SPEC.steps;
-    const KINDS = { cosy: 'COSY', hsqc: 'HSQC', hmbc: 'HMBC', noe: 'NOE' };
+    const KINDS = {
+      cosy: 'COSY',
+      hsqc: 'HSQC',
+      hmbc: 'HMBC',
+      noe: 'NOE',
+      h2bc: 'H2BC',
+      adequate: 'ADEQUATE',
+      inadequate: 'INADEQUATE',
+    };
 
     /* ---------- cumulative state per step ---------- */
     const usesReveal = steps.some(s => s.reveal);
@@ -102,10 +150,20 @@
         cum.push({ atoms: new Set(a), bonds: new Set(b), assign: { ...as } });
       });
     }
+    const allFinalAssign = cum.at(-1)?.assign || Object.create(null);
 
     const EMPTY = { atoms: new Set(), bonds: new Set(), assign: {} };
-    const state = () => (hidden ? cum[i - 1] || EMPTY : cum[i]);
-    const stepNow = () => (hidden ? {} : steps[i]);
+    const state = () =>
+      quizMode
+        ? {
+            atoms: new Set((SPEC.molecule?.atoms || []).map(a => a.id)),
+            bonds: new Set((SPEC.molecule?.bonds || []).map(b => b.id).filter(Boolean)),
+            assign: quizSolved,
+          }
+        : hidden
+          ? cum[i - 1] || EMPTY
+          : cum[i];
+    const stepNow = () => (quizMode || hidden ? {} : steps[i]);
     const spName = sp =>
       pick(sp.name) ||
       (sp.kind === '2d'
@@ -117,8 +175,556 @@
             : `${nuc(sp.nucleus)} NMR`);
     const board = s => (s.board ? `<pre class="board">${[].concat(s.board).map(fmt).join('\n')}</pre>` : '');
 
+    /*__ENGINES__*/
+
+    /* ---------- Bidirectional Molecule <-> Spectrum <-> Table linkIndex (O(1) memoized) ---------- */
+    const SOLVENT_RE = /\b(?:CDCl3|CHCl3|DMSO|CD3OD|MeOD|D2O|C6D6|TMS|H2O|acetone|solvent)\b|溶剂/i;
+    const molAtomsList = SPEC.molecule?.atoms || [];
+    const molBondsList = SPEC.molecule?.bonds || [];
+    const molValidAtoms = new Set(molAtomsList.map(a => a.id));
+    const molByIdUpper = new Map(molAtomsList.map(a => [a.id.toUpperCase(), a.id]));
+    const molByIdExact = new Map(molAtomsList.map(a => [a.id, a]));
+    const molByNumUpper = new Map();
+    for (const a of molAtomsList) {
+      if (a.num != null) {
+        const k = String(a.num).trim().toUpperCase();
+        let arr = molByNumUpper.get(k);
+        if (!arr) molByNumUpper.set(k, (arr = []));
+        arr.push(a.id);
+      }
+    }
+    const oneDByNucMap = new Map();
+    for (const s of SPEC.spectra) {
+      if (s.kind && s.kind !== '1d') continue;
+      let arr = oneDByNucMap.get(s.nucleus);
+      if (!arr) oneDByNucMap.set(s.nucleus, (arr = []));
+      for (const p of s.peaks || []) arr.push(p);
+    }
+    const linkIndexCache = new WeakMap();
+    let quizSolvedRev = 0;
+
+    let atomElsById = new Map(),
+      peakElsById = new Map(),
+      rowElsById = new Map(),
+      arcElsByPeak = new Map(),
+      allArcEls = [],
+      activeLinkedAtoms = new Set(),
+      activeLinkedPeaks = new Set(),
+      activeLitArcs = new Set(),
+      arcsLitActive = false;
+
+    function refreshMolDomCache() {
+      atomElsById = new Map();
+      activeLinkedAtoms = new Set();
+      const molEl = $('#mol');
+      if (!molEl) return;
+      for (const el of molEl.querySelectorAll('[data-atom-id]')) {
+        const id = el.dataset.atomId;
+        let arr = atomElsById.get(id);
+        if (!arr) atomElsById.set(id, (arr = []));
+        arr.push(el);
+      }
+    }
+
+    function refreshStageDomCache() {
+      peakElsById = new Map();
+      rowElsById = new Map();
+      arcElsByPeak = new Map();
+      allArcEls = [];
+      activeLinkedPeaks = new Set();
+      activeLitArcs = new Set();
+      arcsLitActive = false;
+      for (const el of stage.querySelectorAll('[data-peak-id]')) {
+        const id = el.dataset.peakId;
+        const map = el.tagName === 'TR' ? rowElsById : peakElsById;
+        let arr = map.get(id);
+        if (!arr) map.set(id, (arr = []));
+        arr.push(el);
+      }
+      for (const arc of stage.querySelectorAll('.j-arc')) {
+        allArcEls.push(arc);
+        const f = arc.dataset.jFrom,
+          t = arc.dataset.jTo;
+        if (f) {
+          let arr = arcElsByPeak.get(f);
+          if (!arr) arcElsByPeak.set(f, (arr = []));
+          arr.push(arc);
+        }
+        if (t && t !== f) {
+          let arr = arcElsByPeak.get(t);
+          if (!arr) arcElsByPeak.set(t, (arr = []));
+          arr.push(arc);
+        }
+      }
+    }
+
+    function cleanAssignStr(v) {
+      const s = typeof v === 'string' ? v : [v?.en, v?.zh].filter(Boolean).join(' ');
+      return String(s || '')
+        .replace(/\*\*|_\{|\^\{|\}/g, '')
+        .replace(/[₀-₉]/g, c => '₀₁₂₃₄₅₆₇₈₉'.indexOf(c))
+        .trim();
+    }
+    function matchAtomsFromLabel(rawLabel) {
+      if (!molAtomsList.length || !rawLabel) return [];
+      const s = cleanAssignStr(rawLabel);
+      if (!s || SOLVENT_RE.test(s)) return [];
+      const hits = new Set();
+      const addNum = tok => {
+        const up = String(tok).toUpperCase();
+        const numIds = molByNumUpper.get(up);
+        if (numIds) for (const id of numIds) hits.add(id);
+        const cId = molByIdUpper.get('C' + up);
+        if (cId) hits.add(cId);
+        const rawId = molByIdUpper.get(up);
+        if (rawId) hits.add(rawId);
+      };
+      // Match H-2, C-3, H-9/H-10, H-1', C-2a, F-4, etc.
+      for (const mTok of s.matchAll(/(?:^|[^A-Za-z0-9])(?:[CHNFBP]|OH|NH)-?(\d+'?)[abxy]?(?=$|[^A-Za-z0-9'])/gi)) {
+        addNum(mTok[1]);
+      }
+      // Match 1-OH, 4-OH, 2-NH
+      for (const mTok of s.matchAll(/(?:^|[^A-Za-z0-9])(\d+'?)-(OH|NH\d?|CH\d?|F|Cl|Br)(?=$|[^A-Za-z0-9'])/gi)) {
+        const elPref = mTok[2][0].toUpperCase();
+        const direct = molByIdUpper.get(elPref + mTok[1].toUpperCase());
+        if (direct) hits.add(direct);
+        else addNum(mTok[1]);
+      }
+      // Match explicit atom IDs like O4, N1, F4
+      for (const tok of s.split(/[\s,/、，;()]+/)) {
+        const id = molByIdUpper.get(tok.toUpperCase());
+        if (id) hits.add(id);
+      }
+      // Match functional-group labels when unique or exact (CHO, OCH3/OMe, OH, COOH, NH2)
+      if (!hits.size) {
+        const up = s.toUpperCase();
+        for (const a of molAtomsList) {
+          const al = String(a.label || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+          if (!al) continue;
+          if (al === up || (up === 'OME' && al === 'CH3') || (up === 'OCH3' && al === 'CH3')) {
+            if (up === 'OME' || up === 'OCH3') {
+              const adjO = molBondsList.some(b => {
+                const other = b.a === a.id ? molByIdExact.get(b.b) : b.b === a.id ? molByIdExact.get(b.a) : null;
+                return other && /^O/i.test(other.label || other.el || '');
+              });
+              if (adjO) hits.add(a.id);
+            } else {
+              hits.add(a.id);
+            }
+          }
+        }
+      }
+      return [...hits];
+    }
+
+    function computeLinkIndex(assignMap) {
+      const atomToPeaks = new Map();
+      const peakToAtoms = new Map();
+      const link = (aid, pid) => {
+        if (!molValidAtoms.has(aid)) return;
+        let ps = atomToPeaks.get(aid);
+        if (!ps) atomToPeaks.set(aid, (ps = new Set()));
+        let as = peakToAtoms.get(pid);
+        if (!as) peakToAtoms.set(pid, (as = new Set()));
+        ps.add(pid);
+        as.add(aid);
+      };
+      // Pass 1: 1D, IR, MS peaks
+      for (const sp of SPEC.spectra) {
+        if (sp.kind === '2d') continue;
+        for (const p of sp.peaks || []) {
+          if (Array.isArray(p.atoms) && p.atoms.length) {
+            for (const aid of p.atoms) link(aid, p.id);
+          } else if (assignMap && assignMap[p.id]) {
+            for (const aid of matchAtomsFromLabel(assignMap[p.id])) link(aid, p.id);
+          }
+        }
+      }
+      // Pass 2: 2D cross-peaks (explicit atoms, assigned/label, or projection to 1D peaks)
+      for (const sp of SPEC.spectra) {
+        if (sp.kind !== '2d') continue;
+        const xList = sp.x?.ref ? spById.get(sp.x.ref)?.peaks || [] : oneDByNucMap.get(sp.x?.nucleus) || [];
+        const yList = sp.y?.ref ? spById.get(sp.y.ref)?.peaks || [] : oneDByNucMap.get(sp.y?.nucleus) || [];
+        const tolX = sp.x?.nucleus === '1H' ? 0.05 : 0.8;
+        const tolY = sp.y?.nucleus === '1H' ? 0.05 : 0.8;
+        for (const p of sp.peaks || []) {
+          if (Array.isArray(p.atoms) && p.atoms.length) {
+            for (const aid of p.atoms) link(aid, p.id);
+            continue;
+          }
+          if (assignMap && assignMap[p.id]) {
+            for (const aid of matchAtomsFromLabel(assignMap[p.id])) link(aid, p.id);
+          }
+          for (const [val, list, tol] of [
+            [p.x, xList, tolX],
+            [p.y, yList, tolY],
+          ]) {
+            if (!Number.isFinite(val)) continue;
+            for (const q of list) {
+              const hit = Array.isArray(q.span)
+                ? val <= Math.max(...q.span) + tol && val >= Math.min(...q.span) - tol
+                : Number.isFinite(q.ppm) && Math.abs(q.ppm - val) <= tol;
+              if (hit) {
+                const qa = peakToAtoms.get(q.id);
+                if (qa) for (const aid of qa) link(aid, p.id);
+              }
+            }
+          }
+        }
+      }
+      return { atomToPeaks, peakToAtoms };
+    }
+
+    function linkIndex(assignMap) {
+      if (!assignMap || typeof assignMap !== 'object') return computeLinkIndex(assignMap);
+      const rev = assignMap === quizSolved ? quizSolvedRev : 0;
+      const hit = linkIndexCache.get(assignMap);
+      if (hit && hit.rev === rev) return hit.idx;
+      const idx = computeLinkIndex(assignMap);
+      linkIndexCache.set(assignMap, { rev, idx });
+      return idx;
+    }
+
+    function applyLinkHighlight(atomId, peakId) {
+      const idx = linkIndex(state().assign);
+      const nextAtoms = new Set();
+      const nextPeaks = new Set();
+      if (atomId) {
+        nextAtoms.add(atomId);
+        const ps = idx.atomToPeaks.get(atomId);
+        if (ps) for (const pid of ps) nextPeaks.add(pid);
+      }
+      if (peakId) {
+        nextPeaks.add(peakId);
+        const as = idx.peakToAtoms.get(peakId);
+        if (as) for (const aid of as) nextAtoms.add(aid);
+      }
+      for (const aid of activeLinkedAtoms) {
+        if (!nextAtoms.has(aid)) {
+          const els = atomElsById.get(aid);
+          if (els) for (const el of els) el.classList.remove('linked');
+        }
+      }
+      for (const aid of nextAtoms) {
+        if (!activeLinkedAtoms.has(aid)) {
+          const els = atomElsById.get(aid);
+          if (els) for (const el of els) el.classList.add('linked');
+        }
+      }
+      activeLinkedAtoms = nextAtoms;
+
+      for (const pid of activeLinkedPeaks) {
+        if (!nextPeaks.has(pid)) {
+          const pEls = peakElsById.get(pid);
+          if (pEls) for (const el of pEls) el.classList.remove('linked');
+          const rEls = rowElsById.get(pid);
+          if (rEls) for (const el of rEls) el.classList.remove('linked');
+        }
+      }
+      for (const pid of nextPeaks) {
+        if (!activeLinkedPeaks.has(pid)) {
+          const pEls = peakElsById.get(pid);
+          if (pEls) for (const el of pEls) el.classList.add('linked');
+          const rEls = rowElsById.get(pid);
+          if (rEls) for (const el of rEls) el.classList.add('linked');
+        }
+      }
+      activeLinkedPeaks = nextPeaks;
+
+      if (allArcEls.length) {
+        const hasPeak = nextPeaks.size > 0;
+        if (!hasPeak) {
+          if (arcsLitActive) {
+            for (const arc of allArcEls) {
+              arc.classList.remove('lit');
+              arc.classList.remove('dim');
+            }
+            activeLitArcs.clear();
+            arcsLitActive = false;
+          }
+        } else {
+          const nextLit = new Set();
+          for (const pid of nextPeaks) {
+            const aEls = arcElsByPeak.get(pid);
+            if (aEls) for (const arc of aEls) nextLit.add(arc);
+          }
+          if (!arcsLitActive) {
+            for (const arc of allArcEls) {
+              const lit = nextLit.has(arc);
+              arc.classList.toggle('lit', lit);
+              arc.classList.toggle('dim', !lit);
+            }
+            arcsLitActive = true;
+          } else {
+            for (const arc of activeLitArcs) {
+              if (!nextLit.has(arc)) {
+                arc.classList.remove('lit');
+                arc.classList.add('dim');
+              }
+            }
+            for (const arc of nextLit) {
+              if (!activeLitArcs.has(arc)) {
+                arc.classList.add('lit');
+                arc.classList.remove('dim');
+              }
+            }
+          }
+          activeLitArcs = nextLit;
+        }
+      }
+      if (heatmapOn && heatmapCmp) updateMolLegend(lastMolKinds);
+    }
+
+    function computeHeatmapCmp(useAll = false) {
+      if (!SPEC.molecule?.atoms?.length || !NMR_LAB?.predictor?.compareShiftsToMolecule) return null;
+      const asMap = useAll ? allFinalAssign : state().assign;
+      const idx = linkIndex(asMap);
+      const c13 = Object.create(null);
+      const h1 = Object.create(null);
+      for (const sp of SPEC.spectra) {
+        if (sp.kind && sp.kind !== '1d') continue;
+        if (sp.nucleus !== '13C' && sp.nucleus !== '1H') continue;
+        const target = sp.nucleus === '13C' ? c13 : h1;
+        for (const p of sp.peaks || []) {
+          if (!Number.isFinite(p.ppm)) continue;
+          const atoms = [...(idx.peakToAtoms.get(p.id) || [])];
+          if (!atoms.length) continue;
+          for (const aid of atoms) if (target[aid] === undefined) target[aid] = p.ppm;
+        }
+      }
+      if (!Object.keys(c13).length && !Object.keys(h1).length) return null;
+      try {
+        return NMR_LAB.predictor.compareShiftsToMolecule(SPEC.molecule, { c13, h1 });
+      } catch {
+        return null;
+      }
+    }
+
+    function getActive1DSpec() {
+      const stSp = spById.get(peek && !peek.startsWith('#') ? peek : steps[i]?.spectrum);
+      if (stSp && (!stSp.kind || stSp.kind === '1d')) return stSp;
+      return (
+        SPEC.spectra.find(s => (!s.kind || s.kind === '1d') && s.nucleus === '1H') ||
+        SPEC.spectra.find(s => !s.kind || s.kind === '1d') ||
+        SPEC.spectra[0] ||
+        null
+      );
+    }
+
+    function cleanupLabIfNeeded() {
+      if (lastLabActive) {
+        lastLabActive = false;
+        if (typeof cleanupLabPanel === 'function') {
+          try {
+            cleanupLabPanel();
+          } catch {}
+        }
+      }
+    }
+
+    function renderLabHost(labRoot) {
+      if (!labRoot) return;
+      lastLabActive = true;
+      const ctx = {
+        SPEC,
+        NMR_LAB,
+        state,
+        stepIdx: i,
+        hidden,
+        activeSpec: getActive1DSpec(),
+        lang,
+        t: tr,
+        esc,
+        setHeatmap(on, cmp) {
+          heatmapOn = !!on;
+          heatmapCmp = on ? cmp || computeHeatmapCmp(false) : null;
+          drawMol();
+        },
+        focusPeak(specId, peakId) {
+          cleanupLabIfNeeded();
+          const targetSp = spById.get(specId);
+          if (!targetSp) return;
+          peek = specId;
+          focusedPeak = peakId || null;
+          renderView();
+          if (peakId) {
+            draw([peakId]);
+            applyLinkHighlight(null, peakId);
+          }
+        },
+        closeLab() {
+          if (peek === '#lab') inspect('#lab');
+        },
+      };
+      if (typeof renderLabPanel === 'function') {
+        renderLabPanel(labRoot, ctx);
+      } else {
+        labRoot.innerHTML = `<div class="note" style="padding:16px">${tr('交互式 NMR 实验台正在加载（未内联 lab.js）。', 'Interactive NMR Lab unavailable in lite mode.')}</div>`;
+      }
+    }
+
+    /* ---------- Detective / Exam Mode helpers ---------- */
+    function getQuizTargets() {
+      const idx = linkIndex(allFinalAssign);
+      const targets = new Map();
+      for (const sp of SPEC.spectra) {
+        if (sp.kind && sp.kind !== '1d') continue;
+        for (const p of sp.peaks || []) {
+          const atoms = idx.peakToAtoms.get(p.id);
+          if (atoms && atoms.size) targets.set(p.id, atoms);
+        }
+      }
+      return targets;
+    }
+
+    function attemptQuizMatch(pid, aid) {
+      const targets = getQuizTargets();
+      const expectedAtoms = targets.get(pid);
+      if (!expectedAtoms) {
+        quizFeedback = tr('该峰为溶剂或无需归属到骨架原子。', 'This signal is solvent or has no skeleton atom target.');
+        quizFeedbackOk = false;
+        quizSelPeak = null;
+        quizSelAtom = null;
+        renderStep();
+        return;
+      }
+      quizAttempts++;
+      if (expectedAtoms.has(aid)) {
+        quizHits++;
+        quizSolved[pid] = allFinalAssign[pid];
+        quizSolvedRev++;
+        quizFeedback = tr(`✓ 正确！已归属 ${cleanAssignStr(allFinalAssign[pid])}`, `✓ Match! Assigned ${cleanAssignStr(allFinalAssign[pid])}`);
+        quizFeedbackOk = true;
+      } else {
+        const info = peakById.get(pid);
+        const hintParts = [];
+        if (info?.peak) {
+          hintParts.push(`δ ${shiftText(info.peak, info.sp.nucleus === '1H' ? 2 : 1)}`);
+          if (info.peak.mult) hintParts.push(info.peak.mult);
+          if (info.peak.nH) hintParts.push(info.peak.nH + 'H');
+          if (info.peak.type) hintParts.push(info.peak.type);
+        }
+        quizFeedback = tr(
+          `✗ 不匹配（${hintParts.join(' · ')}）—— 再结合化学位移与化学环境试试！`,
+          `✗ Not a match (${hintParts.join(' · ')}) — check shift and environment!`
+        );
+        quizFeedbackOk = false;
+      }
+      quizSelPeak = null;
+      quizSelAtom = null;
+      renderStep();
+      drawMol();
+      if (peek === '#table') renderPanel('#table');
+      else if (cur) draw([]);
+    }
+
+    function toggleQuizMode(forceState) {
+      const nextState = forceState !== undefined ? !!forceState : !quizMode;
+      if (nextState === quizMode) return;
+      setAuto(false);
+      if (nextState) {
+        cleanupLabIfNeeded();
+        preQuiz = { i, peek, hidden };
+        quizMode = true;
+        quizSolved = Object.create(null);
+        quizSolvedRev++;
+        quizAttempts = 0;
+        quizHits = 0;
+        quizSelPeak = null;
+        quizSelAtom = null;
+        quizFeedback = '';
+        quizFeedbackOk = false;
+        heatmapOn = false;
+        const first1d = getActive1DSpec();
+        peek = first1d ? first1d.id : null;
+        $('#quiz-btn')?.setAttribute('aria-pressed', 'true');
+        renderStep();
+        drawMol();
+        renderView();
+      } else {
+        quizMode = false;
+        quizSelPeak = null;
+        quizSelAtom = null;
+        $('#quiz-btn')?.setAttribute('aria-pressed', 'false');
+        const restore = preQuiz || { i, peek: null, hidden: false };
+        preQuiz = null;
+        show(restore.i, !restore.hidden);
+        if (restore.peek) inspect(restore.peek);
+      }
+    }
+
+    function renderQuizCard() {
+      const targets = getQuizTargets();
+      const total = targets.size;
+      const solvedCount = Object.keys(quizSolved).length;
+      const acc = quizAttempts ? Math.round((quizHits / quizAttempts) * 100) : 100;
+      const selPeakObj = quizSelPeak ? peakById.get(quizSelPeak) : null;
+      const selPrompt = quizSelPeak
+        ? tr(
+            `已选峰：${esc(spName(selPeakObj.sp))} δ ${esc(shiftText(selPeakObj.peak, selPeakObj.sp.nucleus === '1H' ? 2 : 1))} → 请点击上方分子中对应原子`,
+            `Selected peak: ${esc(spName(selPeakObj.sp))} δ ${esc(shiftText(selPeakObj.peak, selPeakObj.sp.nucleus === '1H' ? 2 : 1))} → click its atom above`
+          )
+        : quizSelAtom
+          ? tr(`已选原子：${esc(quizSelAtom)} → 请点击左侧谱图（或归属表）中的对应信号`, `Selected atom: ${esc(quizSelAtom)} → click its signal on the spectrum or table`)
+          : tr('点击左侧谱图中的信号，再点击上方结构中的原子完成归属配对。', 'Click a peak on the spectrum (or Table), then click its matching atom on the structure.');
+      $('#stepcard').innerHTML = `<div class="quiz-panel">
+        <div class="eyebrow">${tr('侦探模式 · 互动归属测验', 'DETECTIVE MODE · CLICK-TO-ASSIGN QUIZ')}</div>
+        <div class="quiz-stats">
+          <span class="quiz-pill${solvedCount === total && total > 0 ? ' ok' : ''}">${tr('已归属', 'Assigned')} ${solvedCount}/${total}</span>
+          <span class="quiz-pill">${tr('正确率', 'Accuracy')} ${acc}%</span>
+        </div>
+        <div class="quiz-sel-bar">${selPrompt}</div>
+        ${quizFeedback ? `<div class="quiz-feedback ${quizFeedbackOk ? 'ok' : 'bad'}">${esc(quizFeedback)}</div>` : ''}
+        <div class="quiz-actions">
+          <button type="button" id="quiz-hint" class="mini-btn">${tr('提示一个', 'Hint')}</button>
+          <button type="button" id="quiz-reset" class="mini-btn">${tr('重置测验', 'Reset')}</button>
+          <button type="button" id="quiz-exit" class="mini-btn">${tr('退出侦探模式', 'Exit Quiz')}</button>
+        </div>
+      </div>`;
+      $('#quiz-hint')?.addEventListener('click', () => {
+        const remaining = [...targets.keys()].filter(pid => !quizSolved[pid]);
+        if (!remaining.length) {
+          quizFeedback = tr('🎉 全部信号已归属完成！', '🎉 All signals assigned!');
+          quizFeedbackOk = true;
+          renderQuizCard();
+          return;
+        }
+        const pid = quizSelPeak && !quizSolved[quizSelPeak] ? quizSelPeak : remaining[0];
+        const info = peakById.get(pid);
+        const atomHint = [...targets.get(pid)][0];
+        const atomObj = (SPEC.molecule?.atoms || []).find(a => a.id === atomHint);
+        const desc = atomObj?.label || (atomObj?.num ? '#' + atomObj.num : atomHint);
+        quizSelPeak = pid;
+        quizFeedback = tr(
+          `💡 提示：${spName(info.sp)} δ ${shiftText(info.peak, info.sp.nucleus === '1H' ? 2 : 1)} 对应含 ${desc} 的位置。`,
+          `💡 Hint: ${spName(info.sp)} δ ${shiftText(info.peak, info.sp.nucleus === '1H' ? 2 : 1)} belongs near ${desc}.`
+        );
+        quizFeedbackOk = true;
+        if (info?.sp && peek !== info.sp.id && peek !== '#table') {
+          peek = info.sp.id;
+          renderView();
+        } else if (cur) draw([]);
+        renderQuizCard();
+      });
+      $('#quiz-reset')?.addEventListener('click', () => {
+        quizSolved = Object.create(null);
+        quizSolvedRev++;
+        quizAttempts = 0;
+        quizHits = 0;
+        quizSelPeak = null;
+        quizSelAtom = null;
+        quizFeedback = '';
+        renderQuizCard();
+        drawMol();
+        if (peek === '#table') renderPanel('#table');
+        else if (cur) draw([]);
+      });
+      $('#quiz-exit')?.addEventListener('click', () => toggleQuizMode(false));
+    }
+
     /*__PLOTS__*/
     /*__PANELS__*/
+    /*__LAB__*/
 
     /* ---------- Navigation ---------- */
     function part(s, k) {
@@ -165,6 +771,13 @@
     if (window.ResizeObserver) new ResizeObserver(overflow).observe(card);
 
     function renderStep() {
+      if (quizMode) {
+        renderQuizCard();
+        $('#stepcard').scrollTop = 0;
+        $('#more').hidden = true;
+        requestAnimationFrame(overflow);
+        return;
+      }
       const s = steps[i];
       const question = hidden
         ? `<div class="question"><strong>${pick(TAGS.ask)}</strong>${bi(s.ask || s.title)}${challengeBox(s)}</div>`
@@ -222,6 +835,8 @@
               : count + ' ↗';
       b.setAttribute('aria-pressed', peek === '#sources');
       b.title = tr('来源与核对范围', 'Sources and evidence');
+      $('#lab-btn')?.setAttribute('aria-pressed', peek === '#lab');
+      $('#quiz-btn')?.setAttribute('aria-pressed', quizMode);
     }
     function tabs() {
       const active = peek || steps[i].spectrum;
@@ -253,7 +868,10 @@
         renderPanel(peek, source);
         return;
       }
+      cleanupLabIfNeeded();
       const isRaw = !!(sp?.trace && showRawTrace);
+      const is1D = sp && (!sp.kind || sp.kind === '1d');
+      const is2D = sp?.kind === '2d';
       const hints = [
         sp?.spinSystem
           ? tr('量子二级模拟', 'QM 2nd-order')
@@ -261,13 +879,14 @@
             ? tr('实测原谱', 'Measured trace')
             : tr('峰表示意图', 'Schematic'),
       ];
-      if (peek) hints.push(tr('全谱 · 拖拽可测 J', 'Full range · drag to measure J'));
+      if (peek) hints.push(is2D ? tr('悬停看切片', 'Hover for F1/F2 slices') : tr('全谱 · 拖拽可测 J', 'Full range · drag to measure J'));
       else if (step.zoom) hints.push(tr('局部放大', 'Zoomed'));
       if (!step.spectrum && sp) hints.push(esc(spName(sp)));
-      if (Number.isFinite(sp?.mhz) || (sp?.spinSystem && liveMhz)) hints.push(activeMhz(sp) + ' MHz');
+      if (Number.isFinite(sp?.mhz) || (sp?.spinSystem && liveMhzBySpec[sp.id])) hints.push(activeMhz(sp) + ' MHz');
+      if (sp?.reference) hints.push(`<span class="ref-badge">ref ${esc(sp.reference)}</span>`);
       if (sp?.peaks.some(p => p.est || p.Jest)) hints.push(tr('≈ 估计值', '≈ estimate'));
       if (sp?.peaks.some(p => p.expected)) hints.push(tr('* 预期峰', '* expected'));
-      if (sp?.kind === '2d' && sp.peaks.some(p => PV.ledger[p.id]?.shift?.status === 'experiment'))
+      if (is2D && sp.peaks.some(p => PV.ledger[p.id]?.shift?.status === 'experiment'))
         hints.push(tr('部分仅注明实验', 'Experiment-level evidence'));
       if (sp?.peaks.some(p => p.mult && !['s', 'm', 'br'].includes(p.mult) && (!p.J || !sp.mhz)))
         hints.push(tr('缺参数的峰未展开', 'Missing parameters · no splitting'));
@@ -276,9 +895,31 @@
         extras += `<button type="button" id="toggle-trace" class="mini-btn">${showRawTrace ? tr('切到示意', 'Schematic') : tr('实测原谱', 'Raw trace')}</button>`;
       if (sp?.overlayImage)
         extras += `<button type="button" id="toggle-img" class="mini-btn">${showOverlayImg ? tr('隐藏原图', 'Hide image') : tr('叠看原图', 'Overlay image')}</button>`;
+      if (is1D && sp.nucleus === '1H') {
+        const jCount = sp.peaks.filter(p => (p.J && p.J.length) || (p.couplings && p.couplings.length)).length;
+        if (jCount >= 2) {
+          extras += `<button type="button" id="toggle-jarcs" class="mini-btn" aria-pressed="${showJArcs}">${tr('J 偶合弧', 'J-arcs')}</button>`;
+        }
+        if (sp.peaks.some(p => Number.isFinite(p.nH) && p.nH > 0)) {
+          const cal = integralScaleBySpec[sp.id];
+          extras += `<button type="button" id="toggle-int" class="mini-btn" aria-pressed="${showIntegrals}">∫${cal ? ' · ' + tr('已校准', 'cal') : ''}</button>`;
+          if (showIntegrals && cal) {
+            extras += `<button type="button" id="reset-int" class="mini-btn">${tr('重置积分', 'Reset ∫')}</button>`;
+          }
+          if (showIntegrals && calPeakId && sp.peaks.some(p => p.id === calPeakId)) {
+            const pCal = sp.peaks.find(p => p.id === calPeakId);
+            const curVal = ((pCal.nH || 1) * (cal?.scale || 1)).toFixed(2).replace(/\.00$/, '');
+            extras += `<span class="cal-pop">${tr('设为', 'Set')} δ ${esc(shiftText(pCal, 2))} = <input id="cal-val" type="number" step="0.5" min="0.5" value="${esc(curVal)}"/>H <button type="button" id="cal-apply" class="mini-btn">${tr('校准', 'Apply')}</button><button type="button" id="cal-cancel" class="mini-btn">×</button></span>`;
+          }
+        }
+      }
       if (sp?.spinSystem) {
         const curMhz = activeMhz(sp);
         extras += `<label class="b0-slider">B₀ <input id="b0-range" type="range" min="60" max="800" step="20" value="${curMhz}"/> <span class="mono">${curMhz} MHz</span></label>`;
+      }
+      if (is2D) {
+        const fl = contourFloorBySpec[sp.id] ?? 20;
+        extras += `<label class="contour-slider">${tr('等高线', 'Floor')} <input id="contour-range" type="range" min="10" max="100" step="5" value="${fl}"/> <span class="mono">${fl}%</span></label>`;
       }
       caption.innerHTML = `<span>${hints.join(' · ')}</span><span class="cap-right">${extras}${back}</span>`;
       stage.className = 'stage plot';
@@ -288,15 +929,24 @@
         tr('点击谱图继续', 'Advance walkthrough') + (sp ? ' · ' + spName(sp) : '')
       );
       stage.scrollTop = 0;
-      go(targetView(step), step.peaks);
+      const hlPeaks = peek ? (focusedPeak ? [focusedPeak] : []) : step.peaks;
+      go(targetView(step), hlPeaks);
     }
     function show(n, reveal) {
+      cleanupLabIfNeeded();
+      if (quizMode) {
+        quizMode = false;
+        $('#quiz-btn')?.setAttribute('aria-pressed', 'false');
+      }
       const changed = n !== i;
       i = Math.max(0, Math.min(steps.length - 1, n));
       peek = null;
       rulerDrag = null;
+      focusedPeak = null;
+      calPeakId = null;
       challengeMsg = '';
       hidden = !!(steps[i].ask || steps[i].challenge) && !reveal;
+      if (heatmapOn) heatmapCmp = computeHeatmapCmp(false);
       renderStep();
       drawMol();
       renderView();
@@ -318,16 +968,20 @@
       setAuto(false);
       ++token;
       rulerDrag = null;
+      focusedPeak = null;
+      calPeakId = null;
       try {
         synth?.cancel();
       } catch {}
+      if (peek === '#lab' && key !== '#lab') cleanupLabIfNeeded();
       peek = peek === key && !source ? null : key;
+      if (peek !== '#lab') cleanupLabIfNeeded();
       renderView(source);
       if (!source && matchMedia('(max-width:739px)').matches && stage.getBoundingClientRect().top < 0)
         $('.left').scrollIntoView({ block: 'start' });
     }
-    const next = () => (hidden ? show(i, true) : show(i === steps.length - 1 ? 0 : i + 1));
-    const prev = () => (peek ? inspect(peek) : i > 0 && show(i - 1));
+    const next = () => (quizMode ? null : hidden ? show(i, true) : show(i === steps.length - 1 ? 0 : i + 1));
+    const prev = () => (quizMode ? toggleQuizMode(false) : peek ? inspect(peek) : i > 0 && show(i - 1));
     $('#next').addEventListener('click', next);
     $('#prev').addEventListener('click', prev);
     $('#caption').addEventListener('click', e => {
@@ -340,14 +994,43 @@
       } else if (e.target.closest('#toggle-img')) {
         showOverlayImg = !showOverlayImg;
         renderView();
+      } else if (e.target.closest('#toggle-jarcs')) {
+        showJArcs = !showJArcs;
+        renderView();
+      } else if (e.target.closest('#toggle-int')) {
+        showIntegrals = !showIntegrals;
+        if (!showIntegrals) calPeakId = null;
+        renderView();
+      } else if (e.target.closest('#reset-int')) {
+        if (cur?.sp) delete integralScaleBySpec[cur.sp.id];
+        calPeakId = null;
+        renderView();
+      } else if (e.target.closest('#cal-apply')) {
+        const val = Number($('#cal-val')?.value);
+        if (cur?.sp && calPeakId && Number.isFinite(val) && val > 0) {
+          const p = cur.sp.peaks.find(q => q.id === calPeakId);
+          if (p && p.nH > 0) integralScaleBySpec[cur.sp.id] = { scale: val / p.nH, refPeakId: p.id, refH: val };
+        }
+        calPeakId = null;
+        renderView();
+      } else if (e.target.closest('#cal-cancel')) {
+        calPeakId = null;
+        renderView();
       }
     });
     $('#caption').addEventListener('input', e => {
-      if (e.target.id === 'b0-range') {
-        liveMhz = Number(e.target.value);
+      if (e.target.id === 'b0-range' && cur?.sp) {
+        const mhzVal = Number(e.target.value);
+        liveMhzBySpec[cur.sp.id] = mhzVal;
         const span = e.target.nextElementSibling;
-        if (span) span.textContent = liveMhz + ' MHz';
-        if (cur) draw(peek ? [] : steps[i].peaks);
+        if (span) span.textContent = mhzVal + ' MHz';
+        draw(peek ? [] : steps[i].peaks);
+      } else if (e.target.id === 'contour-range' && cur?.sp) {
+        const fl = Number(e.target.value);
+        contourFloorBySpec[cur.sp.id] = fl;
+        const span = e.target.nextElementSibling;
+        if (span) span.textContent = fl + '%';
+        draw(peek ? [] : steps[i].peaks);
       }
     });
     $('#tabs').addEventListener('click', e => {
@@ -355,41 +1038,178 @@
       if (b) inspect(b.dataset.sp);
     });
     $('#prov').addEventListener('click', () => inspect('#sources'));
+    $('#lab-btn').addEventListener('click', () => inspect('#lab'));
+    $('#quiz-btn').addEventListener('click', () => toggleQuizMode());
 
-    /* ---------- Interactive J-Ruler drag in peek mode + pick-peak challenge ---------- */
-    let draggingRuler = false;
+    /* ---------- Molecule overlay toggle bar (Δδ heatmap & NOE) ---------- */
+    $('#mol-bar').addEventListener('click', e => {
+      const btn = e.target.closest('[data-mol-toggle]');
+      if (!btn) return;
+      const mode = btn.dataset.molToggle;
+      if (mode === 'heatmap') {
+        heatmapOn = !heatmapOn;
+        heatmapCmp = heatmapOn ? computeHeatmapCmp(false) : null;
+        drawMol();
+      } else if (mode === 'noe') {
+        noeOverlayOn = !noeOverlayOn;
+        drawMol();
+      }
+    });
+
+    /* ---------- Exact SVG viewBox coordinate mapping for J-Ruler & 2D F1/F2 Live Slices ---------- */
+    let draggingRuler = false,
+      didDragRuler = false,
+      sliceRaf = 0,
+      slicePending = null,
+      rulerRaf = 0;
+    function cancelInteractionRafs() {
+      if (sliceRaf) {
+        cancelAnimationFrame(sliceRaf);
+        sliceRaf = 0;
+      }
+      slicePending = null;
+      if (rulerRaf) {
+        cancelAnimationFrame(rulerRaf);
+        rulerRaf = 0;
+      }
+    }
+    function svgPoint(svg, e) {
+      const rect = svg.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
+      const vb = svg.viewBox?.baseVal;
+      const vbW = vb && vb.width ? vb.width : rect.width;
+      const vbH = vb && vb.height ? vb.height : rect.height;
+      const vbX = vb ? vb.x : 0;
+      const vbY = vb ? vb.y : 0;
+      return {
+        x: vbX + ((e.clientX - rect.left) / rect.width) * vbW,
+        y: vbY + ((e.clientY - rect.top) / rect.height) * vbH,
+        vbW,
+        vbH,
+      };
+    }
     function clientXToPpm(e) {
       const svg = stage.querySelector('svg');
       if (!svg || !cur || cur.sp.kind === '2d' || cur.sp.kind === 'ms') return null;
-      const rect = svg.getBoundingClientRect();
+      const pt = svgPoint(svg, e);
+      if (!pt) return null;
       const [hi, lo] = cur.x;
-      const frac = Math.max(0, Math.min(1, (e.clientX - rect.left - 24) / Math.max(1, rect.width - 48)));
+      const frac = Math.max(0, Math.min(1, (pt.x - 24) / Math.max(1, pt.vbW - 48)));
       return hi - frac * (hi - lo);
     }
     stage.addEventListener('pointerdown', e => {
-      if (!peek || peek.startsWith('#') || !cur || (cur.sp.kind && cur.sp.kind !== '1d')) return;
+      if (!peek || peek.startsWith('#') || quizMode || !cur || (cur.sp.kind && cur.sp.kind !== '1d')) return;
+      if (e.target.closest('.int-pill')) return;
       const p1 = clientXToPpm(e);
       if (p1 === null) return;
       draggingRuler = true;
+      didDragRuler = false;
       rulerDrag = { spId: cur.sp.id, p1, p2: p1 };
     });
     stage.addEventListener('pointermove', e => {
-      if (!draggingRuler || !rulerDrag) return;
-      const p2 = clientXToPpm(e);
-      if (p2 === null) return;
-      rulerDrag.p2 = p2;
-      draw([]);
+      if (draggingRuler && rulerDrag) {
+        const p2 = clientXToPpm(e);
+        if (p2 === null) return;
+        rulerDrag.p2 = p2;
+        if (Math.abs(rulerDrag.p2 - rulerDrag.p1) >= 1e-3) didDragRuler = true;
+        if (!rulerRaf) {
+          rulerRaf = requestAnimationFrame(() => {
+            rulerRaf = 0;
+            if (cur && rulerDrag) draw([]);
+          });
+        }
+        return;
+      }
+      if (cur?.sp?.kind === '2d') {
+        slicePending = { clientX: e.clientX, clientY: e.clientY };
+        if (!sliceRaf) {
+          sliceRaf = requestAnimationFrame(() => {
+            sliceRaf = 0;
+            const ptEv = slicePending;
+            slicePending = null;
+            if (!ptEv || cur?.sp?.kind !== '2d') return;
+            const svg = cur._svg2d || stage.querySelector('svg');
+            const pt = svg ? svgPoint(svg, ptEv) : null;
+            if (pt) update2DSlice(svg, pt.x, pt.y);
+          });
+        }
+      }
     });
     addEventListener('pointerup', () => {
       if (draggingRuler) {
         draggingRuler = false;
-        if (rulerDrag && Math.abs(rulerDrag.p2 - rulerDrag.p1) < 1e-4) rulerDrag = null;
+        if (rulerDrag && Math.abs(rulerDrag.p2 - rulerDrag.p1) < 1e-3) rulerDrag = null;
+      }
+    });
+
+    /* ---------- Bidirectional Spectrum / Table hover -> Molecule highlight ---------- */
+    stage.addEventListener('pointerover', e => {
+      const hit = e.target.closest('[data-peak-id]');
+      const nextPeak = hit?.dataset.peakId || null;
+      if (nextPeak !== hoverPeak) {
+        hoverPeak = nextPeak;
+        applyLinkHighlight(hoverAtom, hoverPeak);
+      }
+    });
+    stage.addEventListener('pointerleave', () => {
+      if (hoverPeak) {
+        hoverPeak = null;
+        applyLinkHighlight(hoverAtom, null);
+      }
+      if (sliceRaf) {
+        cancelAnimationFrame(sliceRaf);
+        sliceRaf = 0;
+      }
+      slicePending = null;
+      if (cur?.sp?.kind === '2d') update2DSlice(cur._svg2d || stage.querySelector('svg'), null, null);
+    });
+
+    /* ---------- Stage click & change handlers (plot, quiz, integral calibration, table, export bar) ---------- */
+    stage.addEventListener('change', e => {
+      if (e.target.id === 'exp-style') {
+        expStyle = e.target.value;
+        expCopyMsg = '';
+        const pre = $('#exp-preview');
+        if (pre) pre.textContent = formattedExperimental(expStyle);
+        const st = $('#exp-status');
+        if (st) st.textContent = '';
       }
     });
 
     stage.addEventListener('click', e => {
       if (stage.classList.contains('plot')) {
-        if (peek && rulerDrag) return;
+        // Click on integral calibration pill
+        const intPill = e.target.closest('[data-int-peak]');
+        if (intPill && showIntegrals) {
+          calPeakId = intPill.dataset.intPeak;
+          renderView();
+          return;
+        }
+        // If user just finished dragging the J-ruler, ignore this trailing click;
+        // a second plain click clears the ruler cleanly.
+        if (didDragRuler) {
+          didDragRuler = false;
+          return;
+        }
+        if (peek && rulerDrag) {
+          rulerDrag = null;
+          draw([]);
+          return;
+        }
+        // Detective / Exam Mode peak click
+        if (quizMode) {
+          const hit = e.target.closest('[data-peak-id]');
+          if (hit) {
+            const pid = hit.dataset.peakId;
+            if (quizSelAtom) attemptQuizMatch(pid, quizSelAtom);
+            else {
+              quizSelPeak = quizSelPeak === pid ? null : pid;
+              renderStep();
+              draw([]);
+            }
+          }
+          return;
+        }
         const ch = hidden && steps[i].challenge;
         if (ch && ch.type === 'pick-peak') {
           const hit = e.target.closest('[data-peak-id]');
@@ -407,21 +1227,75 @@
         }
         return next();
       }
+      // Publication Experimental Copy & Interop Export actions inside #table
+      if (e.target.closest('#exp-copy')) {
+        const txt = formattedExperimental(expStyle);
+        copyTextFallback(txt).then(() => {
+          expCopyMsg = tr('已复制 ✓', 'Copied ✓');
+          const st = $('#exp-status');
+          if (st) st.textContent = expCopyMsg;
+        });
+        return;
+      }
+      if (e.target.closest('#exp-nmrium') && NMR_LAB?.journal?.exportNMRiumJSON) {
+        const slug = (pick(SPEC.shortTitle || SPEC.title) || 'walkthrough').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'walkthrough';
+        downloadJsonFile(`${slug}.nmrium`, NMR_LAB.journal.exportNMRiumJSON(SPEC));
+        return;
+      }
+      if (e.target.closest('#exp-quiz') && NMR_LAB?.journal?.exportQuizPack) {
+        const slug = (pick(SPEC.shortTitle || SPEC.title) || 'walkthrough').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'walkthrough';
+        downloadJsonFile(`${slug}-quiz-pack.json`, NMR_LAB.journal.exportQuizPack(SPEC));
+        return;
+      }
       const b = e.target.closest('button');
-      if (b?.dataset.source) inspect('#sources', b.dataset.source);
+      if (b?.dataset.source) {
+        inspect('#sources', b.dataset.source);
+        return;
+      }
       if (b?.dataset.step) {
         show(+b.dataset.step, true);
         $('#stepcard').focus({ preventScroll: true });
+        return;
+      }
+      // Table row click -> Quiz selection OR peek spectrum focused on peak
+      const row = e.target.closest('tbody tr[data-peak-id]');
+      if (row && !e.target.closest('button,a,select,input')) {
+        const pid = row.dataset.peakId;
+        const spId = row.dataset.spId;
+        if (quizMode) {
+          if (quizSelAtom) attemptQuizMatch(pid, quizSelAtom);
+          else {
+            quizSelPeak = quizSelPeak === pid ? null : pid;
+            renderStep();
+            renderPanel('#table');
+          }
+          return;
+        }
+        if (spId && spById.has(spId)) {
+          peek = spId;
+          focusedPeak = pid;
+          renderView();
+          applyLinkHighlight(null, pid);
+        }
       }
     });
 
-    /* ---------- Molecule atom click (pick-atom challenge) & bidirectional hover ---------- */
+    /* ---------- Molecule atom click (pick-atom challenge & Detective Mode) & bidirectional hover ---------- */
     $('#mol').addEventListener('click', e => {
       const node = e.target.closest('[data-atom-id]');
       if (!node) return;
+      const aid = node.dataset.atomId;
+      if (quizMode) {
+        if (quizSelPeak) attemptQuizMatch(quizSelPeak, aid);
+        else {
+          quizSelAtom = quizSelAtom === aid ? null : aid;
+          renderStep();
+          drawMol();
+        }
+        return;
+      }
       const ch = hidden && steps[i].challenge;
       if (ch && ch.type === 'pick-atom') {
-        const aid = node.dataset.atomId;
         const targets = [].concat(ch.target || []);
         if (targets.includes(aid)) {
           challengeMsg = '';
@@ -436,13 +1310,13 @@
       const nextAtom = node?.dataset.atomId || null;
       if (nextAtom !== hoverAtom) {
         hoverAtom = nextAtom;
-        drawMol();
+        applyLinkHighlight(hoverAtom, hoverPeak);
       }
     });
     $('#mol').addEventListener('pointerleave', () => {
       if (hoverAtom) {
         hoverAtom = null;
-        drawMol();
+        applyLinkHighlight(null, hoverPeak);
       }
     });
 
@@ -453,10 +1327,16 @@
     });
     document.addEventListener('keydown', e => {
       if (e.altKey || e.ctrlKey || e.metaKey || e.isComposing || e.defaultPrevented) return;
-      if (e.key === 'Escape' && peek) {
-        inspect(peek);
-        stage.focus({ preventScroll: true });
-        return;
+      if (e.key === 'Escape') {
+        if (quizMode) {
+          toggleQuizMode(false);
+          return;
+        }
+        if (peek) {
+          inspect(peek);
+          stage.focus({ preventScroll: true });
+          return;
+        }
       }
       if (e.target.closest('input,textarea,select,a,summary,[contenteditable]')) return;
       if (e.key === ' ' && (e.target.closest('button,.panel') || e.target === $('#stepcard'))) return;
@@ -487,6 +1367,8 @@
           .replace(/\^\{13\}C|¹³C/g, '碳十三')
           .replace(/\^\{19\}F|¹⁹F/g, '氟十九')
           .replace(/\^\{31\}P|³¹P/g, '磷三十一')
+          .replace(/\^\{15\}N|¹⁵N/g, '氮十五')
+          .replace(/\^\{11\}B|¹¹B/g, '硼十一')
           .replace(/\^\{([1-4])\}J/g, '$1键偶合常数 J')
           .replace(/δ\s*/g, '化学位移 ')
           .replace(/CH_?\{?3\}?|CH₃/g, '甲基')
@@ -507,6 +1389,8 @@
           .replace(/\^\{13\}C|¹³C/g, 'carbon 13')
           .replace(/\^\{19\}F|¹⁹F/g, 'fluorine 19')
           .replace(/\^\{31\}P|³¹P/g, 'phosphorus 31')
+          .replace(/\^\{15\}N|¹⁵N/g, 'nitrogen 15')
+          .replace(/\^\{11\}B|¹¹B/g, 'boron 11')
           .replace(/\^\{([1-4])\}J/g, '$1-bond J')
           .replace(/δ\s*/g, 'delta ')
           .replace(/≈/g, 'approximately ')
@@ -646,7 +1530,7 @@
       clearTimeout(rz);
       rz = setTimeout(() => {
         drawMol();
-        if (cur) draw(peek ? [] : steps[i].peaks);
+        if (cur) draw(peek ? (focusedPeak ? [focusedPeak] : []) : steps[i].peaks);
       }, 100);
     });
   })();

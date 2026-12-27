@@ -144,4 +144,28 @@ Local MCP builds allocate unique default file names. An explicit local `output_p
   - `challenge?: { type: "pick-peak" | "pick-atom" | "calc-dbe", target, hint? }`
   - `candidates?: { count, engine? }` (progressive CASE isomer-funnel badge)
   - `karplus?: { jHz, A?, B?, C? }` (inline Karplus `³J(φ)` curve widget)
-- **Graph-theoretic verification**: `validate()` runs BFS bond-path checks on HSQC/COSY/HMBC arrows, DEPT `type` vs graph H-count checks, 1-WL topological symmetry & stereocenter detection, and returns structured `diagnostics` (JSON Pointer + code) alongside `errors` and `warnings`.
+- **Graph-theoretic verification**: `validate()` runs BFS bond-path checks on HSQC/COSY/HMBC/H2BC/ADEQUATE/INADEQUATE arrows, DEPT `type` vs graph H-count checks, 1-WL topological symmetry & stereocenter detection, and returns structured `diagnostics` (JSON Pointer + code) alongside `errors` and `warnings`.
+
+## v3.0 Pro Suite Extensions (100% Backward Compatible)
+
+All v3.0 fields are optional; existing v2.0 specs require zero edits. Real-data provenance rules strictly apply (`simulated`, `predicted`, and `derived` data are NEVER counted as `measured`).
+
+- **Top-level optional fields**:
+  - `candidates?: [{ id?, name?, smiles?, molecule?, predicted1H?, predicted13C?, provenance?: { predicted: true, method? }, scores? }]`: candidate isomers for live empirical HOSE / DP4+ / uDP4+ / sDP4+ / Unified Verify comparison. If `predicted1H`/`predicted13C` are embedded, `provenance.predicted: true` is required (else `CANDIDATE_PREDICTION_UNTAGGED` warning).
+  - `noe_restraints?: [{ id?, from, to, strength?: "strong"|"medium"|"weak"|"very_weak", intensity?, distanceA?, bounds?: [lo, hi], kind?: "NOESY"|"ROESY", phase?: 1|-1, src? }]`: NOE distance restraints for StereoFitter (`r^-6` ISPA) and violet dashed NOE arcs on the 2D molecule.
+  - `exchange?: { sites: [{ ppm, pop, label? }], kEx?, tempK?, deltaG_kJmol?, bfMHz?, lwHz?, K?, simulated: true, method?: "McConnell-Bloch", note? }`: dynamic NMR (DNMR) exchange lineshape simulation configuration (must set `simulated: true`).
+- **Spectrum-level optional fields (`spectra[]`)**:
+  - Multi-nucleus support: `nucleus` supports `"1H" | "13C" | "19F" | "31P" | "15N" | "11B" | "29Si" | "2H"`, with IUPAC Ξ frequency ratios in `provenance.mjs` and optional `reference?: string` (e.g. `"CFCl3"`, `"85% H3PO4"`), `solvent?: string`.
+  - Modern 2D experiments: `type` accepts `COSY`, `DQF-COSY`, `HSQC`, `HSQC-ME`, `HMQC`, `HMBC`, `TOCSY`, `NOESY`, `ROESY`, `EXSY`, `H2BC`, `INADEQUATE`, `ADEQUATE`, `1,1-ADEQUATE`, `DOSY`. Set `doubleQuantum: true` on INADEQUATE (or `type: "DOSY"`) to bypass 1D F1 projection matching. Optional `dosy?: { viscosity?, tempK?, solvent?, components? }`.
+  - Raw time-domain FID: `fid?: { re: number[], im: number[], swHz?, sfo1MHz?, o1p?, grpdly?, simulated?: boolean, params?, src? }`. **Ground-rule guard**: a `fid` without a cited `src` MUST explicitly set `simulated: true`, otherwise `validate()` rejects with error `FID_UNSOURCED`.
+  - Deconvolution & per-spectrum DNMR: `deconvolution?: { method?: "GSD-pseudo-Voigt", derived: true, r2?, rmsd?, components: [...] }` and optional `exchange?: { ... }`.
+- **Peak-level optional fields (`peaks[]`)**:
+  - `atoms?: string[]`: explicit peak → molecule atom ID links for exact bidirectional hover sync and Δδ comparison.
+  - `couplings?: [{ to: peakId, J: number, label? }]`: explicit J-coupling partner arcs on 1D ¹H spectra.
+  - `J_labels?: string[]`: heteronuclear coupling annotations (e.g. `["1J_CF"]`, `["2J_CF"]`, `["3J_CF"]`, `["4J_CF"]`).
+- **Step arrow kinds**: `steps[].arrows[].kind` accepts `"cosy" | "hsqc" | "hmbc" | "noe" | "h2bc" | "adequate" | "inadequate"` (`h2bc`/`adequate`/`inadequate` check 1-bond heavy-atom connectivity in `chemistry.mjs`).
+- **Vendor Binary I/O, NMRium & Publication Exporters**:
+  - `import_nmr_file` reads Bruker TopSpin (`acqus`/`procs`/`1r`/`fid`), Varian/Agilent (`procpar`/`fid`), JEOL Delta (`.jdf`), NMRium (`.nmrium` v4), NMR-STAR, NMReDATA, JCAMP-DX, Bruker XML, and Mnova CSV.
+  - `fetch_nmr_reference` supports `bmrb`, `nmrxiv`, `nmrshiftdb2`, `np-mrd`, and `pubchem`.
+  - `verify_nmr_structure` runs unified HOSE shift prediction, Δδ comparison, DP4+ candidate scoring, fuzzy 4J/HMBC analysis, and NOE/Karplus stereochemistry.
+  - `export_nmr_publication` exports publication experimental text (`acs`, `rsc`, `angewandte`, `markdown`, `latex`, `html`), NMRium v4 (`.nmrium`), spoiler-stripped blind Student Quiz Packs (`quiz`, with SHA-256 answer rubric), `nmredata`, `anki`, `marp`, `tex`, and `webcomponent`.

@@ -76,3 +76,7 @@ Every step has the same four beats, matching four fields of the player.
 - 一屏学完：平板和电脑上整页不滚动，谱图在左，结构、讲解和按钮在右，归属表和全文放在谱图上方的标签里。
 - 每步都有中文和英文，文字可切换中文、英文、双语。朗读每次只读一种语言（中文或英文），用设备系统自带的语音。
 - 谱图若是模拟或示意的，在页脚写明。
+- **v3.0 计算辅助边界 / Computational lab guardrails**:
+  - 交互实验室（NMR Lab）中的 FID 模拟、GSD 拟沃格特分峰、McConnell–Bloch 动态交换（DNMR）、经验 HOSE/DP4+ 候选排序、Δδ 热力图与 DOSY 估算均属于**教学与验证辅助工具**，必须明确标注 `SIMULATED` / `DERIVED` / `PREDICTED`，绝不可冒充实测谱图或替代原始实验来源。
+  - 在含氟（¹⁹F）或含磷（³¹P）化合物中，务必向读者点明常规 ¹³C{¹H} 谱不会对 ¹⁹F / ³¹P 去耦，利用 `¹J > ²J > ³J > ⁴J` 偶合阶梯直接读取碳–杂核键距，并提醒不要把宽的双峰误数成两个碳。
+  - 导出期刊实验部分（ACS / RSC / Angewandte / LaTeX / HTML）时，保留 `≈` 标记与来源说明，绝不静默删掉估计值提示；制作盲测考题包（Quiz Pack）时核对零剧透（不含化合物名称、原分子结构或带官能团提示的峰 ID）。

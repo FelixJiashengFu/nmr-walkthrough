@@ -1,7 +1,23 @@
-// Multi-format FAIR scientific & teaching exporters (zero dependencies, MIT).
-// Supports: NMReDATA (.sdf), Anki bilingual flashcards (.tsv), Marp slides (.md),
+// Multi-format FAIR scientific, publication & teaching exporters (zero dependencies, MIT).
+// Supports: NMReDATA (.sdf), NMRium (.nmrium v4), Publication Experimental (ACS/RSC/Angewandte/Markdown/LaTeX/HTML),
+// Blind Quiz/Exam Pack (.quiz.json), Anki bilingual flashcards (.tsv), Marp slides (.md),
 // LaTeX handout (.tex), and standalone <nmr-walkthrough> Web Component (.js).
 import { build } from './build.mjs';
+import {
+  exportNMRiumJSON,
+  exportQuizPack,
+  formatExperimentalText,
+  moleculeToMolfileV2000,
+  verifyQuizAnswer,
+} from './journal-exporters.mjs';
+
+export {
+  exportNMRiumJSON,
+  exportQuizPack,
+  formatExperimentalText,
+  moleculeToMolfileV2000,
+  verifyQuizAnswer,
+};
 
 const pick = (v, lang = 'zh') => (typeof v === 'string' ? v : v?.[lang] || v?.zh || v?.en || '');
 const cleanText = s =>
@@ -246,9 +262,20 @@ export function exportWebComponent(spec, { strict = false } = {}) {
 export function exportSpec(spec, format, opts = {}) {
   const f = String(format || '').toLowerCase();
   if (f === 'nmredata' || f === 'sdf') return exportNMReDATA(spec);
+  if (f === 'nmrium') return exportNMRiumJSON(spec, { stringify: true, ...opts });
+  if (f === 'acs' || f === 'rsc' || f === 'angewandte') return formatExperimentalText(spec, { ...opts, style: f });
+  if (f === 'markdown-exp' || (f === 'markdown' && opts.experimental))
+    return formatExperimentalText(spec, { ...opts, style: 'markdown' });
+  if (f === 'latex-exp' || (f === 'latex' && opts.experimental))
+    return formatExperimentalText(spec, { ...opts, style: 'latex' });
+  if (f === 'html-exp' || (f === 'html' && opts.experimental))
+    return formatExperimentalText(spec, { ...opts, style: 'html' });
+  if (f === 'quiz') return JSON.stringify(exportQuizPack(spec, opts), null, 2) + '\n';
   if (f === 'anki' || f === 'tsv') return exportAnkiTSV(spec);
   if (f === 'marp' || f === 'md' || f === 'markdown') return exportMarpMarkdown(spec);
   if (f === 'tex' || f === 'latex') return exportLaTeX(spec);
   if (f === 'webcomponent' || f === 'wc' || f === 'js') return exportWebComponent(spec, opts);
-  throw new Error(`Unsupported export format "${format}". Choose nmredata, anki, marp, tex or webcomponent`);
+  throw new Error(
+    `Unsupported export format "${format}". Choose nmredata, nmrium, acs, rsc, angewandte, markdown-exp, latex-exp, html-exp, quiz, anki, marp, tex or webcomponent`
+  );
 }

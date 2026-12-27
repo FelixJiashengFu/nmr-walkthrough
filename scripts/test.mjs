@@ -70,6 +70,8 @@ for (const ex of readdirSync(join(root, 'examples'))
       if (s.atoms) s.atoms = s.atoms.filter(x => x !== a.id);
       if (s.arrows) s.arrows = s.arrows.filter(r => r.from !== a.id && r.to !== a.id);
     }
+    for (const sp of m.spectra)
+      for (const p of sp.peaks || []) if (p.atoms) p.atoms = p.atoms.filter(x => x !== a.id);
     for (const b of spec.molecule.bonds)
       if ((b.a === a.id || b.b === a.id) && b.id)
         for (const s of m.steps) if (s.reveal?.bonds) s.reveal.bonds = s.reveal.bonds.filter(x => x !== b.id);
@@ -463,8 +465,8 @@ const req =
 const r = spawnSync(process.execPath, [join(root, 'server.mjs')], { input: req, encoding: 'utf8' });
 const tools = JSON.parse(r.stdout.trim().split('\n')[1]).result.tools.map(t => t.name);
 ok(
-  tools.length === 8 && tools.includes('build_nmr_walkthrough') && tools.includes('parse_nmr_peak_list') && tools.includes('layout_molecule') && tools.includes('import_nmr_file'),
-  'MCP server lists 8 tools'
+  tools.length === 10 && tools.includes('build_nmr_walkthrough') && tools.includes('parse_nmr_peak_list') && tools.includes('layout_molecule') && tools.includes('import_nmr_file') && tools.includes('verify_nmr_structure') && tools.includes('export_nmr_publication'),
+  'MCP server lists 10 tools'
 );
 ok(
   JSON.stringify(

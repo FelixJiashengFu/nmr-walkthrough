@@ -28,14 +28,15 @@ This rule outranks everything below.
 | The user gave | Do this |
 |---|---|
 | A peak list as text | Call `parse_nmr_peak_list` (CLI: `node server.mjs --parse peaks.txt`). Copy its `sources` and `spectra` into the spec unchanged: the source's `covers` is the user's text verbatim, and check `solventHints` for residual solvents/impurities. Anything in `unparsed` was not read: enter it by hand and quote it. |
-| An NMR file (`.str`, `.sdf`/`.nmredata`, `.jdx`, Bruker `.xml`, Mnova `.csv`) | Call `import_nmr_file` (CLI: `node server.mjs --import file`) to extract verified shifts, 2D pairs, SHA-256 digest and (for NMReDATA) 2D coordinates directly without retyping. |
+| An NMR file (`.str`, `.sdf`/`.nmredata`, `.jdx`, `.nmrium`, `.jdf`, Bruker `1r`/`fid`/`acqus`/`procs`/`.xml`, Varian `fid`/`procpar`, Mnova `.csv`) | Call `import_nmr_file` (CLI: `node server.mjs --import file`) to extract verified shifts, traces, FIDs, 2D pairs, SHA-256 digest and (for NMReDATA / NMRium) 2D coordinates directly without retyping. |
 | Spectra as images or PDF | Read the values off them (or attach a calibrated `overlayImage` for visual verification). Make one source per file, with the file name as `label` and every value you read quoted in `covers`. A value you cannot read with confidence is `est`, or left out. |
-| Only a compound name or BMRB ID | Call `fetch_nmr_reference` (`bmrb`, `nmrxiv`, or `nmrshiftdb2`; CLI: `node server.mjs --fetch bmrb <id-or-name>`) or read another measured, citable source in this session. Quote its numbers in `covers`. If nothing measured can be found, stop and ask the user for spectra. |
+| Only a compound name, BMRB/NP-MRD ID, or PubChem CID | Call `fetch_nmr_reference` (`bmrb`, `nmrxiv`, `nmrshiftdb2`, `np-mrd`, or `pubchem`; CLI: `node server.mjs --fetch bmrb <id-or-name>`) or read another measured, citable source in this session. Quote its numbers in `covers`. If nothing measured can be found, stop and ask the user for spectra. |
 
 **B. Layout, verify & write the spec**:
 - Generate clean 2D coordinates, stereobonds and collision-free `numAt` offsets with `layout_molecule` (`node server.mjs --layout "<SMILES>"`) instead of hand-calculating coordinates.
-- Use `analyze_nmr_signals` for computational helpers that never replace measured data: Hoye J-deconvolution from raw line lists (`hoye`, write the returned `derivation` into `covers`), Gottlieb/Fulmer solvent check (`solvent`), Karplus dihedral intervals (`karplus`), white-box shift increments (`increment`), HRMS exact mass & isotope cluster (`hrms`), or CASE/LSD constraint progression (`case_progression`).
-- Write 2D spectra (plus optional `ir`/`ms`, `phase: -1` for DEPT-135 / HSQC-ME, `challenge` quizzes, `karplus` widgets, `candidates` funnel counts, and `spinSystem` for live `B₀` field-strength demonstrations) and bilingual steps following sections 2 to 4.
+- Use `analyze_nmr_signals` and `verify_nmr_structure` (`node server.mjs --verify spec.json`) for computational helpers that never replace measured data: Hoye J-deconvolution (`hoye`), Gottlieb/Fulmer solvent check (`solvent`), Karplus (`karplus`), white-box increments (`increment`), HRMS exact mass (`hrms`), CASE/LSD (`case_progression`), FID FFT/ACME/ALS (`process_fid`/`synthesize_fid`), GSD deconvolution (`gsd_deconvolve`), McConnell-Bloch DNMR (`dnmr_exchange`), empirical HOSE shift prediction & Δδ heatmap (`predict_shifts`), DP4+ candidate isomer scoring (`dp4_plus`), fuzzy 4J/HMBC diagnostics (`fuzzy_hmbc`), NOE/Karplus stereochemistry (`stereo_verify`), DOSY clustering (`dosy_analyze`), and multi-nucleus coupling lookup (`multinucleus_info`).
+- Write 1D/2D spectra (supporting multi-nucleus `19F`/`31P`/`15N`/`11B`/`29Si`, modern 2D `HSQC-ME`/`DQF-COSY`/`ROESY`/`H2BC`/`INADEQUATE`/`1,1-ADEQUATE`/`DOSY`, optional `ir`/`ms`, `peaks[].atoms`, `peaks[].couplings`, `peaks[].J_labels`, `candidates[]` with `provenance: { predicted: true }`, `noe_restraints[]`, `exchange` with `simulated: true`, `challenge` quizzes, `karplus` widgets, and `spinSystem`) and bilingual steps following sections 2 to 4.
+- When the user needs journal experimental text (`ACS`/`RSC`/`Angewandte`/`Markdown`/`LaTeX`/`HTML`), an NMRium `.nmrium` v4 file, or a spoiler-stripped blind Student Quiz Pack (`quiz`), call `export_nmr_publication` (`node server.mjs --export <format> spec.json outFile`).
 
 **C. Check it.** Validation has four layers; fix errors, and treat every warning as a real problem:
 
@@ -46,7 +47,7 @@ This rule outranks everything below.
 
 **D. Build.**
 
-1. If the MCP tools `nmr_walkthrough_guide`, `validate_nmr_walkthrough` and `build_nmr_walkthrough` are available, call the guide once, write the JSON spec, validate, then build. The validate result carries a provenance ledger: every untraced value must be quoted in `covers`, attributed with `src`, or marked `est` / `Jest` / `expected` before you build.
+1. If the MCP tools `nmr_walkthrough_guide`, `validate_nmr_walkthrough`, `verify_nmr_structure`, `build_nmr_walkthrough`, and `export_nmr_publication` are available, call the guide once, write the JSON spec, validate, then build. The validate result carries a provenance ledger: every untraced value must be quoted in `covers`, attributed with `src`, or marked `est` / `Jest` / `expected` before you build.
 2. Otherwise, if this skill sits inside the `nmr-walkthrough` repository (two folders up there is a `server.mjs`), read `SCHEMA.md` and `examples/vanillin.json` there, write a spec, and run `node server.mjs --build spec.json out.html` (add `--standalone` for a complete HTML document).
 3. Otherwise hand-write one self-contained HTML page that meets the screen rules in section 5 and ends with a list of data sources.
 

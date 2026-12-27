@@ -2,16 +2,20 @@
 // Build a self-contained copy of the skill: SKILL.md plus the builder, in one folder that can be
 // dragged into an agent that only accepts a skill folder (e.g. Doubao Work "上传技能").
 //   node scripts/pack-skill.mjs [outDir]     default: standalone-skill/nmr-step-walkthrough
-import { cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export function pack(out = join(root, 'standalone-skill', 'nmr-step-walkthrough')) {
-  // Only replace generated files. Never remove a directory supplied by a caller.
+  // Only replace generated files inside builder/. Never remove a directory supplied by a caller.
   const b = join(out, 'builder');
+  rmSync(join(b, 'lib'), { recursive: true, force: true });
+  rmSync(join(b, 'examples'), { recursive: true, force: true });
   mkdirSync(join(b, 'examples'), { recursive: true });
   for (const f of ['server.mjs', 'SCHEMA.md', 'STYLE-GUIDE.md', 'LICENSE']) cpSync(join(root, f), join(b, f));
+  // Copies all core + v3.0 browser/Node modules in lib/ (including dsp.mjs, predictor.mjs,
+  // stereo.mjs, binary-importers.mjs, journal-exporters.mjs, lab.js, lab.css, studio.html).
   cpSync(join(root, 'lib'), join(b, 'lib'), { recursive: true });
   for (const f of readdirSync(join(root, 'examples')).filter(f => f.endsWith('.json')))
     cpSync(join(root, 'examples', f), join(b, 'examples', f));
