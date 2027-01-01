@@ -6,6 +6,8 @@ Build a bilingual NMR lesson from a peak list, a proposed structure and a sequen
 
 [快速上手](#quick-start) · [示例](#examples) · [数据核对](#evidence) · [安装](#install) · [JSON 格式](SCHEMA.md) · [讲解方法](STYLE-GUIDE.md) · [测试](#tests)
 
+<a href="https://github.com/FelixJiashengFu/nmr-walkthrough#start-of-content" title="打开仓库后，点击右上角的 Star"><img src=".github/star-zh.svg" width="182" height="36" alt="在 GitHub 点星 · nmr-walkthrough"></a>
+
 ![香草醛的 HMBC 讲解。高亮的三个交叉峰对应右侧结构上的羟基与邻碳。](docs/media/step-hmbc-oh.png)
 
 <a id="quick-start"></a>
